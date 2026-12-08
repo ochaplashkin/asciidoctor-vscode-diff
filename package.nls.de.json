@@ -38,6 +38,8 @@
   "asciidoc.editor.paste.copyIntoWorkspace.never": "Niemals kopieren; beim Einfügen einer Bilddatei nur einen Link einfügen und beim Einfügen einer Bitmap nichts tun.",
   "asciidoc.editor.title": "Editor",
   "asciidoc.disableOpenInPreview.title": "Dateien im Quelltext-Modus öffnen",
+  "asciidoc.displayMode.preview.title": "✓ Anzeigemodus: Vorschau",
+  "asciidoc.displayMode.source.title": "✓ Anzeigemodus: Quelltext",
   "asciidoc.enableAntoraSupport.title": "Antora-Unterstützung in diesem Arbeitsbereich aktivieren",
   "asciidoc.enableErrorDiagnostics.deprecationMessage": "Diese Einstellung wurde durch `#asciidoc.debug.enableErrorDiagnostics#` ersetzt und hat keinen Effekt mehr.",
   "asciidoc.enableErrorDiagnostics.desc": "**Veraltet**: Stellt Daten zur Fehlerdiagnose bereit.",

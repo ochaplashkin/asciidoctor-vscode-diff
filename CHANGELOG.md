@@ -7,6 +7,7 @@
 
 ### Improvements
 
+* Show the current display mode in the **AsciiDoc** Explorer context menu: a checked **Display Mode: Source** or **Display Mode: Preview** entry states it, and the action below still switches it
 * Keep the close button of the comparison tab visible when the compared files have very long paths: the tab label now shows a shortened, still distinguishing suffix of each path instead of the full path, while the full names remain in the comparison header and its tooltip
 
 ### Features

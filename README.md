@@ -32,7 +32,8 @@ result rather than in the source text.
 - An optional preview-first mode: set `asciidoc.preview.openInPreview` to open `.adoc`
   files as rendered pages, each in its own tab of the same editor group, with a
   **View Source Code** action at the top of the preview that opens the source to its left.
-  Toggle it from the Explorer context menu (**AsciiDoc → Open Files in Preview Mode**) or
+  Toggle it from the Explorer context menu (**AsciiDoc**), where the checked
+  **Display Mode** entry shows the current mode and the action below switches it, or
   from the Settings UI.
 
 Everything else is inherited from upstream. See the

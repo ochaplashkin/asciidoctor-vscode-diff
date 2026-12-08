@@ -128,6 +128,18 @@
         "icon": "$(file-code)"
       },
       {
+        "command": "asciidoc.displayMode.source",
+        "title": "%asciidoc.displayMode.source.title%",
+        "category": "AsciiDoc",
+        "enablement": "false"
+      },
+      {
+        "command": "asciidoc.displayMode.preview",
+        "title": "%asciidoc.displayMode.preview.title%",
+        "category": "AsciiDoc",
+        "enablement": "false"
+      },
+      {
         "command": "asciidoc.showCheatSheet",
         "title": "%asciidoc.showCheatSheet.title%",
         "category": "AsciiDoc",
@@ -345,6 +357,16 @@
           "group": "2_clear@1"
         },
         {
+          "command": "asciidoc.displayMode.source",
+          "when": "resourceLangId == asciidoc && !asciidoc.preview.openInPreview",
+          "group": "3_preview@0"
+        },
+        {
+          "command": "asciidoc.displayMode.preview",
+          "when": "resourceLangId == asciidoc && asciidoc.preview.openInPreview",
+          "group": "3_preview@0"
+        },
+        {
           "command": "asciidoc.enableOpenInPreview",
           "when": "resourceLangId == asciidoc && !asciidoc.preview.openInPreview",
           "group": "3_preview@1"
@@ -403,6 +425,14 @@
           "command": "asciidoc.viewSource",
           "when": "asciidocPreviewFocus && asciidoc.preview.openInPreview",
           "group": "navigation"
+        },
+        {
+          "command": "asciidoc.displayMode.source",
+          "when": "false"
+        },
+        {
+          "command": "asciidoc.displayMode.preview",
+          "when": "false"
         },
         {
           "command": "asciidoc.enableOpenInPreview",

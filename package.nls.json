@@ -38,6 +38,8 @@
   "asciidoc.editor.paste.copyIntoWorkspace.never": "Never copy; only insert a link when pasting an image file, and do nothing when pasting a bitmap.",
   "asciidoc.editor.title": "Editor",
   "asciidoc.disableOpenInPreview.title": "Open Files in Source Mode",
+  "asciidoc.displayMode.preview.title": "✓ Display Mode: Preview",
+  "asciidoc.displayMode.source.title": "✓ Display Mode: Source",
   "asciidoc.enableAntoraSupport.title": "Enable Antora support in this workspace",
   "asciidoc.enableErrorDiagnostics.deprecationMessage": "This setting has been replaced by `#asciidoc.debug.enableErrorDiagnostics#` and no longer has any effect.",
   "asciidoc.enableErrorDiagnostics.desc": "**Deprecated**: Provides error diagnostics.",

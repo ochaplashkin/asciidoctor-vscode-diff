@@ -38,6 +38,8 @@
   "asciidoc.editor.paste.copyIntoWorkspace.never": "Ne jamais copier ; insérer seulement un lien lors du collage d'un fichier image, et ne rien faire lors du collage d'un bitmap.",
   "asciidoc.editor.title": "Éditeur",
   "asciidoc.disableOpenInPreview.title": "Ouvrir les fichiers en mode source",
+  "asciidoc.displayMode.preview.title": "✓ Mode d'affichage : aperçu",
+  "asciidoc.displayMode.source.title": "✓ Mode d'affichage : source",
   "asciidoc.enableAntoraSupport.title": "Activer le support Antora dans cet espace de travail",
   "asciidoc.enableErrorDiagnostics.deprecationMessage": "Ce paramètre a été remplacé par `#asciidoc.debug.enableErrorDiagnostics#` et n'a plus aucun effet.",
   "asciidoc.enableErrorDiagnostics.desc": "**Obsolète** : Active les diagnostics d'erreurs.",

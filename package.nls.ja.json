@@ -38,6 +38,8 @@
   "asciidoc.editor.paste.copyIntoWorkspace.never": "コピーしません。画像ファイルの貼り付け時はリンクのみを挿入し、ビットマップの貼り付け時は何もしません。",
   "asciidoc.editor.title": "エディター",
   "asciidoc.disableOpenInPreview.title": "ファイルをソースモードで開く",
+  "asciidoc.displayMode.preview.title": "✓ 表示モード: プレビュー",
+  "asciidoc.displayMode.source.title": "✓ 表示モード: ソース",
   "asciidoc.enableAntoraSupport.title": "このワークスペースでAntoraサポートを有効にします。",
   "asciidoc.enableErrorDiagnostics.deprecationMessage": "本設定は、`#asciidoc.debug.enableErrorDiagnostics#`に置き換えられ、動作しません。",
   "asciidoc.enableErrorDiagnostics.desc": "**非推奨:** AsciiDocのエラー検証を行います。(asciidoctor jsのみ有効です。)",
