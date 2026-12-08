@@ -11,7 +11,7 @@ import {
 import { AsciidocContributionProvider } from '../extensionContributions.js'
 import { AsciidocPreviewConfigurationManager } from '../preview/previewConfig.js'
 import type { DiffDocumentStrings } from './diffDocument.js'
-import { diffTitles } from './diffTitle.js'
+import { diffTabTitles } from './diffTitle.js'
 import type {
   DiffFromWebviewMessage,
   DiffPanelState,
@@ -400,7 +400,7 @@ export class AsciidocDiffPanel
   }
 
   private static panelTitle(left: vscode.Uri, right: vscode.Uri): string {
-    const titles = diffTitles(left.fsPath, right.fsPath)
+    const titles = diffTabTitles(left.fsPath, right.fsPath)
     return t('diff.panel.title', titles.left, titles.right)
   }
 
