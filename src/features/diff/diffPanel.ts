@@ -250,9 +250,19 @@ export class AsciidocDiffPanel
     }
   }
 
-  public updatePair(left: vscode.Uri, right: vscode.Uri): void {
+  public updatePair(
+    left: vscode.Uri,
+    right: vscode.Uri,
+    resetViewState = false,
+  ): void {
+    const changed =
+      this.left.toString() !== left.toString() ||
+      this.right.toString() !== right.toString()
     this.left = left
     this.right = right
+    if (resetViewState && changed) {
+      this.resetViewState()
+    }
     this.editor.title = AsciidocDiffPanel.panelTitle(left, right)
     this.editor.webview.options = {
       enableScripts: true,
@@ -264,6 +274,25 @@ export class AsciidocDiffPanel
         this.previewConfigurations,
       ),
     }
+  }
+
+  /**
+   * Brings the panel to the front without stealing focus from the webview.
+   */
+  public reveal(): void {
+    this.editor.reveal(this.editor.viewColumn, false)
+  }
+
+  /**
+   * Forgets the scroll position and expanded blocks. Called when a *different*
+   * pair replaces the current one so the new comparison does not inherit the
+   * view state of the old one.
+   */
+  public resetViewState(): void {
+    this._ratio = undefined
+    this._leftLine = undefined
+    this._rightLine = undefined
+    this._expanded = []
   }
 
   /**

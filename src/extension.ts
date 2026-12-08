@@ -28,7 +28,10 @@ import { AsciidocCompletionProviders } from './features/completion/completionPro
 import { CompareSelection } from './features/diff/compareSelection.js'
 import { AsciidocDiffContentProvider } from './features/diff/diffContentProvider.js'
 import { AsciidocDiffManager } from './features/diff/diffManager.js'
+import { PathPairInput } from './features/diff/pathPairInput.js'
+import { PathPairOpener } from './features/diff/pathPairOpener.js'
 import { getPreserveSelectionMode } from './features/diff/preserveSelection.js'
+import { RecentPairs } from './features/diff/recentPairs.js'
 import LinkProvider from './features/documentLinkProvider.js'
 import AdocDocumentSymbolProvider from './features/documentSymbolProvider.js'
 import {
@@ -142,6 +145,9 @@ export async function activate(context: vscode.ExtensionContext) {
     logger,
   )
   context.subscriptions.push(diffManager)
+  const recentPairs = new RecentPairs(context.workspaceState)
+  const pathPairOpener = new PathPairOpener(diffManager, recentPairs)
+  const pathPairInput = new PathPairInput(pathPairOpener, recentPairs)
   const compareSelection = new CompareSelection()
   context.subscriptions.push(compareSelection)
   context.subscriptions.push(
@@ -254,6 +260,19 @@ export async function activate(context: vscode.ExtensionContext) {
     new commands.DisableOpenInPreviewCommand(previewOnOpen),
   )
   commandManager.register(new commands.CompareFilesCommand(diffManager))
+  commandManager.register(
+    new commands.CompareByPathsCommand(pathPairInput, pathPairOpener),
+  )
+  commandManager.register(
+    new commands.CompareFromClipboardCommand(pathPairInput, pathPairOpener),
+  )
+  commandManager.register(
+    new commands.CompareRecentPairsCommand(
+      pathPairInput,
+      pathPairOpener,
+      recentPairs,
+    ),
+  )
   commandManager.register(
     new commands.SelectForComparisonCommand(compareSelection),
   )

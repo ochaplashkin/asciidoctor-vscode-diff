@@ -207,6 +207,21 @@
         "icon": "$(diff)"
       },
       {
+        "command": "asciidoc.compareByPaths",
+        "title": "%asciidoc.compareByPaths.title%",
+        "category": "AsciiDoc"
+      },
+      {
+        "command": "asciidoc.compareFromClipboard",
+        "title": "%asciidoc.compareFromClipboard.title%",
+        "category": "AsciiDoc"
+      },
+      {
+        "command": "asciidoc.compareRecentPairs",
+        "title": "%asciidoc.compareRecentPairs.title%",
+        "category": "AsciiDoc"
+      },
+      {
         "command": "asciidoc.selectForComparison",
         "title": "%asciidoc.selectForComparison.title%",
         "category": "AsciiDoc",
@@ -305,11 +320,15 @@
         },
         {
           "submenu": "asciidoc.compareSubmenu",
-          "when": "resourceLangId == asciidoc",
+          "when": "!explorerResourceIsFolder",
           "group": "1_asciidoc_compare"
         }
       ],
       "asciidoc.compareSubmenu": [
+        {
+          "command": "asciidoc.compareByPaths",
+          "group": "3_preview@0"
+        },
         {
           "command": "asciidoc.selectForComparison",
           "when": "resourceLangId == asciidoc",
@@ -432,6 +451,15 @@
         {
           "command": "asciidoc.compareFiles",
           "when": "editorLangId == asciidoc"
+        },
+        {
+          "command": "asciidoc.compareByPaths"
+        },
+        {
+          "command": "asciidoc.compareFromClipboard"
+        },
+        {
+          "command": "asciidoc.compareRecentPairs"
         },
         {
           "command": "asciidoc.selectForComparison",

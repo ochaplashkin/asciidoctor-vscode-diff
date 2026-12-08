@@ -82,7 +82,10 @@ export class AsciidocDiffManager implements vscode.WebviewPanelSerializer {
 
   public async open(left: vscode.Uri, right: vscode.Uri): Promise<void> {
     if (this.panel) {
-      this.panel.updatePair(left, right)
+      this.panel.updatePair(left, right, true)
+      // Reveal before rendering so a hidden panel is visible again and the
+      // render is not skipped (see `render`).
+      this.panel.reveal()
       await this.render()
       return
     }
