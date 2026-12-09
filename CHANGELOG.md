@@ -5,6 +5,8 @@
 
 ## Unreleased
 
+## 1.4.0 (2026-12-09)
+
 ### Features
 
 * Compare a path pair selected in the rendered preview: right-click the selection and choose **Compare Files by Paths…** (listed right after **Save to DocBook**). A valid `old:new` selection, or a link whose target is that pair, opens the comparison immediately when both files exist; an invalid pair or a missing file shows the usual error with **Edit Paths…**, and no selection opens the path input
