@@ -4,7 +4,7 @@ import * as vscode from 'vscode'
 import { AsciidocPreviewConfiguration } from '../features/preview/previewConfig.js'
 import { createFile, removeFiles } from './workspaceHelper.js'
 
-describe('asciidoc.preview.defaultStyle resolution', () => {
+describe('asciidoc.preview configuration', () => {
   let createdFiles: vscode.Uri[] = []
 
   afterEach(async () => {
@@ -13,6 +13,8 @@ describe('asciidoc.preview.defaultStyle resolution', () => {
     const asciidocConfig = vscode.workspace.getConfiguration('asciidoc', null)
     await asciidocConfig.update('preview.defaultStyle', undefined)
     await asciidocConfig.update('preview.useEditorStyle', undefined)
+    await asciidocConfig.update('preview.pathPairIcons.enabled', undefined)
+    await asciidocConfig.update('preview.pathPairIcons.separators', undefined)
   })
 
   test('falls back to the vscode style when nothing is configured', async () => {
@@ -24,6 +26,31 @@ describe('asciidoc.preview.defaultStyle resolution', () => {
     const config = AsciidocPreviewConfiguration.getForResource(file)
     assert.equal(config.defaultStyle, 'vscode')
     assert.equal(config.defaultStyleExplicit, false)
+  })
+
+  test('disables path-pair icons and accepts both separators by default', async () => {
+    const file = await createFile(
+      '= Title\n\nSome content',
+      'path-pair-icons-default.adoc',
+    )
+    createdFiles.push(file)
+    const config = AsciidocPreviewConfiguration.getForResource(file)
+    assert.equal(config.pathPairIconsEnabled, false)
+    assert.deepEqual(config.pathPairIconSeparators, [':', '=>'])
+  })
+
+  test('honors the path-pair icon settings', async () => {
+    const file = await createFile(
+      '= Title\n\nSome content',
+      'path-pair-icons-configured.adoc',
+    )
+    createdFiles.push(file)
+    const asciidocConfig = vscode.workspace.getConfiguration('asciidoc', null)
+    await asciidocConfig.update('preview.pathPairIcons.enabled', true)
+    await asciidocConfig.update('preview.pathPairIcons.separators', ['=>'])
+    const config = AsciidocPreviewConfiguration.getForResource(file)
+    assert.equal(config.pathPairIconsEnabled, true)
+    assert.deepEqual(config.pathPairIconSeparators, ['=>'])
   })
 
   test('honors an explicit preview.defaultStyle', async () => {

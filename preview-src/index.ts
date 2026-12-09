@@ -3,6 +3,12 @@ import { updatePreviewContent } from './content-update.js'
 import { onceDocumentLoaded } from './events.js'
 import { createPosterForVsCode } from './messaging.js'
 import {
+  addPathPairIcons,
+  PATH_PAIR_SEPARATORS,
+  refreshPathPairIcons,
+  removePathPairIcons,
+} from './path-pair-icons.js'
+import {
   beginAsyncRender,
   clearScrollEchoSuppression,
   endAsyncRender,
@@ -14,6 +20,7 @@ import {
   scrollToRevealSourceLine,
   suppressScrollEcho,
 } from './scroll-sync.js'
+import { installSelectionContext } from './selection-context.js'
 import { getData, getSettings } from './settings.js'
 import { installSourceButton } from './source-button.js'
 import { getInitialPreviewState } from './state.js'
@@ -46,14 +53,52 @@ vscode.setState(state)
 
 const messaging = createPosterForVsCode(vscode)
 
+const strings = getStrings()
+
+const pathPairIconSettings = settings.pathPairIcons
+const pathPairIconsEnabled = pathPairIconSettings?.enabled === true
+const pathPairIconSeparators = (
+  pathPairIconSettings?.separators ?? PATH_PAIR_SEPARATORS
+).filter((separator) =>
+  (PATH_PAIR_SEPARATORS as readonly string[]).includes(separator),
+)
+
+// Expose the text selected in the rendered page to the `webview/context` menu,
+// so "Compare Files by Paths…" can open a selected `old:new` pair directly.
+installSelectionContext()
+
+// Add a small comparison icon next to `old:new` pairs in the rendered text
+// (when enabled). Re-run after each incremental content update.
+updatePathPairIcons()
+
 // Preview-first mode: offer a way back to the source from the rendered page.
 // The bar is outside `#preview-root`, so incremental content updates keep it.
 if (settings.showSourceButton) {
-  installSourceButton(messaging, getStrings().viewSourceCode)
+  installSourceButton(messaging, strings.viewSourceCode)
 }
 
 window.cspAlerter.setPoster(messaging)
 window.styleLoadingMonitor.setPoster(messaging)
+
+/**
+ * Decorates `old:new` pairs in the rendered text with a comparison icon. Runs
+ * on the initial render and after every incremental content update. When the
+ * feature is disabled, any icon left by an earlier render is removed and the
+ * pair text is kept. Existing pairs are refreshed first because morphdom may
+ * keep a wrapper while replacing its text.
+ */
+function updatePathPairIcons(): void {
+  const root = document.getElementById('preview-root')
+  if (!root) {
+    return
+  }
+  if (!pathPairIconsEnabled) {
+    removePathPairIcons(root)
+    return
+  }
+  refreshPathPairIcons(root, pathPairIconSeparators)
+  addPathPairIcons(root, pathPairIconSeparators, strings.comparePathPairTitle)
+}
 
 window.onload = () => {
   updateImageSizes()
@@ -227,6 +272,7 @@ window.addEventListener(
         const applied = updatePreviewContent(event.data.html)
         marker.refresh()
         if (applied) {
+          updatePathPairIcons()
           updateImageSizes()
         }
         break
@@ -253,6 +299,17 @@ document.addEventListener(
 
     let node: any = event.target
     while (node) {
+      if (typeof node.getAttribute === 'function') {
+        const pair = node.getAttribute('data-compare-pair')
+        // Only the small icon button is clickable: the pair itself stays plain
+        // text, so a click on the text must not open the comparison.
+        if (pair && node.tagName === 'BUTTON') {
+          messaging.postMessage('comparePathPair', { pair })
+          event.preventDefault()
+          event.stopPropagation()
+          return
+        }
+      }
       if (node.tagName && node.tagName === 'A' && node.href) {
         const href = node.getAttribute('href')
         if (href.startsWith('#')) {

@@ -22,6 +22,16 @@ function isAsciidocPreviewDefaultStyle(
   return (ASCIIDOC_PREVIEW_DEFAULT_STYLES as readonly string[]).includes(value)
 }
 
+// Must match `PATH_PAIR_SEPARATORS` in `preview-src/path-pair-icons.ts` and the
+// item enum of `asciidoc.preview.pathPairIcons.separators` in package.json.
+const PATH_PAIR_SEPARATORS = [':', '=>'] as const
+
+export type PathPairSeparator = (typeof PATH_PAIR_SEPARATORS)[number]
+
+function isPathPairSeparator(value: string): value is PathPairSeparator {
+  return (PATH_PAIR_SEPARATORS as readonly string[]).includes(value)
+}
+
 export class AsciidocPreviewConfiguration {
   public static getForResource(resource: vscode.Uri) {
     return new AsciidocPreviewConfiguration(resource)
@@ -38,6 +48,10 @@ export class AsciidocPreviewConfiguration {
   // source editor (see `PreviewOnOpenManager`). The preview also uses it to
   // decide whether to show its in-page "View Source Code" action.
   public readonly openInPreview: boolean
+  // Whether path pairs in the rendered text get a comparison icon, and which
+  // separators are recognized.
+  public readonly pathPairIconsEnabled: boolean
+  public readonly pathPairIconSeparators: PathPairSeparator[]
 
   public readonly lineHeight: number
   public readonly fontSize: number
@@ -101,6 +115,17 @@ export class AsciidocPreviewConfiguration {
       'preview.openInPreview',
       false,
     )
+    this.pathPairIconsEnabled = !!asciidocConfig.get<boolean>(
+      'preview.pathPairIcons.enabled',
+      false,
+    )
+    const pathPairSeparators = asciidocConfig.get<string[]>(
+      'preview.pathPairIcons.separators',
+      [...PATH_PAIR_SEPARATORS],
+    )
+    this.pathPairIconSeparators = Array.isArray(pathPairSeparators)
+      ? Array.from(new Set(pathPairSeparators.filter(isPathPairSeparator)))
+      : []
 
     this.fontFamily = asciidocConfig.get<string | undefined>(
       'preview.fontFamily',
@@ -159,30 +184,31 @@ export class AsciidocPreviewConfiguration {
   }
 
   public isEqualTo(otherConfig: AsciidocPreviewConfiguration) {
-    // eslint-disable-next-line prefer-const
     for (const key in this) {
-      if (Object.hasOwn(this, key) && key !== 'additionalStyles') {
-        if (this[key] !== otherConfig[key]) {
-          return false
-        }
-      }
-    }
-
-    // Check additional styles
-    if (this.additionalStyles.length !== otherConfig.additionalStyles.length) {
-      return false
-    }
-    for (let i = 0; i < this.additionalStyles.length; ++i) {
-      if (this.additionalStyles[i] !== otherConfig.additionalStyles[i]) {
+      if (Object.hasOwn(this, key) && !sameValue(this[key], otherConfig[key])) {
         return false
       }
     }
-
     return true
   }
 
   // eslint-disable-next-line no-undef
   [key: string]: any
+}
+
+/**
+ * Compares two configuration values. Arrays (`additionalStyles`,
+ * `previewTemplates`, the path-pair separators…) are rebuilt on every read, so
+ * they must be compared element by element instead of by reference.
+ */
+function sameValue(left: unknown, right: unknown): boolean {
+  if (Array.isArray(left) && Array.isArray(right)) {
+    return (
+      left.length === right.length &&
+      left.every((value, index) => value === right[index])
+    )
+  }
+  return left === right
 }
 
 export class AsciidocPreviewConfigurationManager {

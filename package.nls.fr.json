@@ -71,6 +71,8 @@
   "asciidoc.preview.markEditorSelection.desc": "Indique visuellement la sélection actuelle de l'éditeur sur la prévisualisation.",
   "asciidoc.preview.openAsciiDocLinks.deprecationMessage": "Ce paramètre a été remplacé par `#asciidoc.preview.openLinksToAsciidocFiles#` et n'a plus aucun effet.",
   "asciidoc.preview.openAsciiDocLinks.desc": "**Obsolète** : Contrôle comment les liens vers des documents AsciiDoc doivent être ouverts.",
+  "asciidoc.preview.pathPairIcons.enabled.desc": "Affiche une petite icône de comparaison avant les paires de chemins dans la prévisualisation. L'icône ouvre la comparaison des deux fichiers ; le texte reste du texte brut. L'icône est masquée par défaut.",
+  "asciidoc.preview.pathPairIcons.separators.desc": "Séparateurs reconnus entre les deux chemins lorsque les icônes de paires de chemins sont activées. `:` reconnaît `old.adoc:new.adoc`, `=>` reconnaît `old.adoc=>new.adoc`.",
   "asciidoc.preview.openAsciiDocLinks.inEditor": "Essayer d'ouvrir les liens dans l'éditeur",
   "asciidoc.preview.openAsciiDocLinks.inPreview": "Essayer d'ouvrir les liens dans la prévisualisation",
   "asciidoc.preview.openInPreview.desc": "Ouvre les fichiers AsciiDoc dans l'aperçu rendu au lieu de l'éditeur de source. L'aperçu affiche l'action **Afficher le code source** en haut.",

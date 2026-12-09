@@ -16,6 +16,20 @@ export const ASCIIDOC_PREVIEW_WEBVIEW_SECTION = 'asciidoc-preview'
  */
 export interface WebviewContext {
   readonly webviewSection?: string
+  /**
+   * Text selected in the preview when the context menu opened. The preview
+   * client mirrors the selection into `data-vscode-context` (see
+   * `preview-src/selection-context.ts`), because the active text editor is not
+   * the preview.
+   */
+  readonly selectedText?: string
+  /**
+   * Target of the link containing the selection, if the selection is inside an
+   * `<a>`; for a recognized preview path-pair link, the pair itself. Lets
+   * "Compare Files by Paths…" accept a link whose target is the `old:new` pair
+   * even when its label is not.
+   */
+  readonly selectedHref?: string
 }
 
 /**

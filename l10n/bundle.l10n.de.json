@@ -101,6 +101,7 @@
   "kroki.discovery.learnMore": "Mehr erfahren",
   "pasteImage.deprecated": "Der Befehl „Bild einfügen“ ist veraltet. Fügen Sie eine Bilddatei oder einen Screenshot einfach mit Strg/Cmd+V direkt in den Editor ein.",
   "links.navigate.follow": "Link folgen",
+  "preview.comparePathPair.title": "Den Vergleich dieser beiden Dateien öffnen",
   "preview.locked.title": "[Vorschau] {0}",
   "preview.openInPreview.disabled": "AsciiDoc-Dateien werden jetzt im Quelltext-Modus geöffnet.",
   "preview.openInPreview.enabled": "AsciiDoc-Dateien werden jetzt im Vorschau-Modus geöffnet.",

@@ -20,6 +20,7 @@ export function previewStrings(): PreviewStrings {
       cspAlertMessageLabel: l10nT('preview.securityMessage.label'),
       staleImageTitle: l10nT('preview.staleImage.title'),
       viewSourceCode: l10nT('preview.viewSourceCode'),
+      comparePathPairTitle: l10nT('preview.comparePathPair.title'),
     },
     plantUml: plantUmlStrings(),
   }

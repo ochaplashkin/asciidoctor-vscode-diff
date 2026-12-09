@@ -263,6 +263,21 @@ export class AsciidocPreview
             this.onDidClickPreviewLink(e.body.href)
             break
 
+          case 'comparePathPair':
+            // A recognized `old:new` pair in the rendered text. The command
+            // validates the paths and opens the rendered comparison; an invalid
+            // pair shows the usual error with "Edit Paths…".
+            if (typeof e.body?.pair === 'string') {
+              vscode.commands
+                .executeCommand('asciidoc.compareByPaths', e.body.pair)
+                .then(undefined, (error) => {
+                  this._logger.error(
+                    error instanceof Error ? error : String(error),
+                  )
+                })
+            }
+            break
+
           case 'showSource':
             // The in-page "View Source Code" action. It opens the source in a
             // separate editor group so the rendered page stays visible, unlike

@@ -5,6 +5,11 @@
 
 ## Unreleased
 
+### Features
+
+* Compare a path pair selected in the rendered preview: right-click the selection and choose **Compare Files by Paths…** (listed right after **Save to DocBook**). A valid `old:new` selection, or a link whose target is that pair, opens the comparison immediately when both files exist; an invalid pair or a missing file shows the usual error with **Edit Paths…**, and no selection opens the path input
+* Show a small comparison icon before `old:new` path pairs in the rendered preview, without turning the text into a link: clicking the icon opens the rendered comparison, while the pair stays plain text and selectable. The feature is disabled by default (`asciidoc.preview.pathPairIcons.enabled`), and the recognized separators are configurable (`asciidoc.preview.pathPairIcons.separators`, `:` and `=>` by default). Code blocks, existing links and math are left untouched, and the files are still validated before opening
+
 ## 1.3.0 (2026-12-08)
 
 ### Features

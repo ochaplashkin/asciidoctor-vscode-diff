@@ -101,6 +101,7 @@
   "kroki.discovery.learnMore": "詳細を見る",
   "pasteImage.deprecated": "「イメージの貼り付け」コマンドは非推奨です。画像ファイルやスクリーンショットを Ctrl/Cmd+V でエディタに直接貼り付けてください。",
   "links.navigate.follow": "リンクをたどる",
+  "preview.comparePathPair.title": "これら 2 つのファイルの比較を開く",
   "preview.locked.title": "[プレビュー] {0}",
   "preview.openInPreview.disabled": "AsciiDoc ファイルはソースモードで開くようになりました。",
   "preview.openInPreview.enabled": "AsciiDoc ファイルはプレビューモードで開くようになりました。",

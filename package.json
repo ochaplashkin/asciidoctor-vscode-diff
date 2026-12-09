@@ -279,6 +279,11 @@
           "command": "asciidoc.saveDocbook",
           "when": "webviewId == 'asciidoc.preview' && !isWeb",
           "group": "1_asciidoc_export@3"
+        },
+        {
+          "command": "asciidoc.compareByPaths",
+          "when": "webviewId == 'asciidoc.preview'",
+          "group": "1_asciidoc_export@4"
         }
       ],
       "editor/title": [
@@ -746,6 +751,31 @@
             "markdownDescription": "%asciidoc.preview.openInPreview.desc%",
             "order": 15,
             "scope": "window"
+          },
+          "asciidoc.preview.pathPairIcons.enabled": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "%asciidoc.preview.pathPairIcons.enabled.desc%",
+            "order": 16,
+            "scope": "resource"
+          },
+          "asciidoc.preview.pathPairIcons.separators": {
+            "type": "array",
+            "default": [
+              ":",
+              "=>"
+            ],
+            "markdownDescription": "%asciidoc.preview.pathPairIcons.separators.desc%",
+            "items": {
+              "type": "string",
+              "enum": [
+                ":",
+                "=>"
+              ]
+            },
+            "uniqueItems": true,
+            "order": 17,
+            "scope": "resource"
           },
           "asciidoc.preview.openAsciiDocLinks": {
             "type": "string",

@@ -20,6 +20,8 @@ const config = {
   markEditorSelection: true,
   preservePreviewWhenHidden: false,
   openInPreview: false,
+  pathPairIconsEnabled: false,
+  pathPairIconSeparators: [':', '=>'],
   lineHeight: Number.NaN,
   fontSize: Number.NaN,
   fontFamily: undefined,
@@ -65,6 +67,7 @@ export function previewRequest(
         cspAlertMessageLabel: 'label',
         staleImageTitle: 'stale',
         viewSourceCode: 'View Source Code',
+        comparePathPairTitle: 'Open the comparison of these two files',
       },
       plantUml: {
         alt: 'PlantUML diagram',

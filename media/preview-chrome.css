@@ -46,3 +46,38 @@
 .preview-source-icon {
   flex: none;
 }
+
+/* Inline comparison icon next to a recognized path pair. The pair text stays
+ * plain text and remains selectable; only this small button is clickable. */
+.preview-compare-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--vscode-textLink-foreground, var(--vscode-button-foreground));
+  vertical-align: -3px;
+  cursor: pointer;
+  opacity: 0.75;
+  appearance: none;
+  user-select: none;
+}
+
+.preview-compare-icon:hover {
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2));
+  opacity: 1;
+}
+
+.preview-compare-icon:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder, #007fd4);
+  outline-offset: 1px;
+}
+
+.preview-compare-icon svg {
+  display: block;
+}

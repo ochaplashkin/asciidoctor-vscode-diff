@@ -101,6 +101,7 @@
   "kroki.discovery.learnMore": "En savoir plus",
   "pasteImage.deprecated": "La commande « Coller l'image » est dépréciée. Collez simplement (Ctrl/Cmd+V) un fichier image ou une capture d'écran directement dans l'éditeur.",
   "links.navigate.follow": "Suivre le lien",
+  "preview.comparePathPair.title": "Ouvrir la comparaison de ces deux fichiers",
   "preview.locked.title": "[Prévisualisation] {0}",
   "preview.openInPreview.disabled": "Les fichiers AsciiDoc s'ouvriront désormais en mode source.",
   "preview.openInPreview.enabled": "Les fichiers AsciiDoc s'ouvriront désormais en mode aperçu.",

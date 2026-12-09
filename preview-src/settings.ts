@@ -11,6 +11,12 @@ export interface PreviewSettings {
   preservePreviewWhenHidden: boolean
   // Whether to render the in-page "View Source Code" action.
   showSourceButton?: boolean
+  // Whether path pairs in the rendered text get a comparison icon, and which
+  // separators are recognized.
+  pathPairIcons?: {
+    enabled: boolean
+    separators: string[]
+  }
   debug: boolean
 }
 

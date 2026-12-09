@@ -71,6 +71,8 @@
   "asciidoc.preview.markEditorSelection.desc": "プレビューで現在のエディターの選択範囲をマークします。",
   "asciidoc.preview.openAsciiDocLinks.deprecationMessage": "本設定は、`#asciidoc.preview.openLinksToAsciidocFiles#`に置き換えられ、動作しません。",
   "asciidoc.preview.openAsciiDocLinks.desc": "**非推奨:** プレビューのAsciiDocファイルのリンクをクリックした場合の動作を選択します。",
+  "asciidoc.preview.pathPairIcons.enabled.desc": "プレビュー内のパスのペアの前に小さな比較アイコンを表示します。アイコンをクリックすると 2 つのファイルの比較が開きます。テキスト自体はそのまま残ります。既定ではアイコンは非表示です。",
+  "asciidoc.preview.pathPairIcons.separators.desc": "パスのペアのアイコンが有効な場合に、2 つのパスの間として認識する区切り文字です。`:` は `old.adoc:new.adoc`、`=>` は `old.adoc=>new.adoc` を認識します。",
   "asciidoc.preview.openAsciiDocLinks.inEditor": "リンク先をエディターで開きます。",
   "asciidoc.preview.openAsciiDocLinks.inPreview": "リンク先をプレビューで開きます。",
   "asciidoc.preview.openInPreview.desc": "AsciiDoc ファイルをソースエディターではなくレンダリングされたプレビューで開きます。プレビューの上部に **ソースコードを表示** アクションが表示されます。",

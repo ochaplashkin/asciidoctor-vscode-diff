@@ -121,6 +121,8 @@ export interface PreviewStrings {
     readonly staleImageTitle: string
     /** Label of the in-page action that opens the source document. */
     readonly viewSourceCode: string
+    /** Tooltip of a recognized `old:new` pair in the rendered text. */
+    readonly comparePathPairTitle: string
   }
   readonly plantUml: PlantUmlStrings
 }
@@ -367,6 +369,13 @@ export class AsciidoctorWebViewConverter {
       // converter, so it never appears in the diff document (which drops the
       // preview client scripts).
       showSourceButton: this.config.openInPreview,
+      // Whether the preview client decorates path pairs with a comparison icon,
+      // and which separators it recognizes. Like the source button, the icon is
+      // created by the preview client, not by the converter.
+      pathPairIcons: {
+        enabled: this.config.pathPairIconsEnabled,
+        separators: this.config.pathPairIconSeparators,
+      },
       disableSecurityWarnings: options.disableSecurityWarnings,
       // Verbose preview-console diagnostics follow the *Asciidoctor* output
       // channel level (raised via "Developer: Set Log Level…"), not a dedicated

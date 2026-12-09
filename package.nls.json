@@ -71,6 +71,8 @@
   "asciidoc.preview.markEditorSelection.desc": "Marks the current editor selection in the preview.",
   "asciidoc.preview.openAsciiDocLinks.deprecationMessage": "This setting has been replaced by `#asciidoc.preview.openLinksToAsciidocFiles#` and no longer has any effect.",
   "asciidoc.preview.openAsciiDocLinks.desc": "**Deprecated**: Controls how clicking on links to AsciiDoc files is handled in the preview.",
+  "asciidoc.preview.pathPairIcons.enabled.desc": "Show a small comparison icon before path pairs in the preview. The icon opens the comparison of the two files; the text itself stays plain text. The icon is hidden by default.",
+  "asciidoc.preview.pathPairIcons.separators.desc": "Separators recognized between the two paths when the path-pair icons are enabled. `:` matches `old.adoc:new.adoc`, `=>` matches `old.adoc=>new.adoc`.",
   "asciidoc.preview.openAsciiDocLinks.inEditor": "Try to open links in the editor",
   "asciidoc.preview.openAsciiDocLinks.inPreview": "Try to open links in the preview",
   "asciidoc.preview.openInPreview.desc": "Open AsciiDoc files in the rendered preview instead of the source editor. The preview shows a **View Source Code** action at the top.",

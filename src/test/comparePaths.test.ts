@@ -236,6 +236,75 @@ describe('compare by paths', () => {
       assert.deepEqual(calls, [[]])
     })
 
+    test('opens the path pair selected in the preview', async () => {
+      let shown = 0
+      const calls: string[] = []
+      const input = {
+        show: async () => {
+          shown++
+        },
+      } as unknown as PathPairInput
+      const opener = {
+        open: async (raw: string) => {
+          calls.push(raw)
+          return { ok: true, left, right }
+        },
+      } as unknown as PathPairOpener
+
+      await new CompareByPathsCommand(input, opener).execute({
+        webviewSection: 'asciidoc-preview',
+        preventDefaultContextMenuItems: true,
+        selectedText: ' paths-old.adoc:paths-new.adoc ',
+      })
+
+      assert.equal(shown, 0)
+      assert.deepEqual(calls, ['paths-old.adoc:paths-new.adoc'])
+    })
+
+    test('opens the path pair targeted by a selected link', async () => {
+      const calls: string[] = []
+      const input = {
+        show: async () => {
+          assert.fail('the input must not be shown')
+        },
+      } as unknown as PathPairInput
+      const opener = {
+        open: async (raw: string) => {
+          calls.push(raw)
+          return { ok: true, left, right }
+        },
+      } as unknown as PathPairOpener
+
+      await new CompareByPathsCommand(input, opener).execute({
+        webviewSection: 'asciidoc-preview',
+        selectedText: 'Compare',
+        selectedHref: 'paths-old.adoc:paths-new.adoc',
+      })
+
+      assert.deepEqual(calls, ['paths-old.adoc:paths-new.adoc'])
+    })
+
+    test('opens the empty input when the preview selection is empty', async () => {
+      const calls: unknown[][] = []
+      const input = {
+        show: async (...args: unknown[]) => {
+          calls.push(args)
+        },
+      } as unknown as PathPairInput
+      const opener = {
+        open: async () => {
+          assert.fail('the opener must not be called')
+        },
+      } as unknown as PathPairOpener
+
+      await new CompareByPathsCommand(input, opener).execute({
+        webviewSection: 'asciidoc-preview',
+        selectedText: '   ',
+      })
+
+      assert.deepEqual(calls, [[]])
+    })
+
     test('reports a failure through an error message', async () => {
       const showError = sinon
         .stub(vscode.window, 'showErrorMessage')
