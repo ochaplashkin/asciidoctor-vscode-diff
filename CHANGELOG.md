@@ -5,6 +5,12 @@
 
 ## Unreleased
 
+## 1.4.1 (2026-12-13)
+
+### Performance
+
+* Speed up the rendered comparison on large documents when a change affects many blocks at once, for example a global rename or a find-and-replace
+
 ## 1.4.0 (2026-12-09)
 
 ### Features
