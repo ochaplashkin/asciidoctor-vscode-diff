@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import type { DiffRenderOptions } from '../../features/diff/blockDiff.js'
+import {
+  type DiffRenderOptions,
+  getBlockSimilarityComparisons,
+} from '../../features/diff/blockDiff.js'
 import { renderDiff } from '../../features/diff/renderDiff.js'
 
 /**
@@ -1573,5 +1576,107 @@ describe('renderDiff with complex documents', () => {
     // word-diff, so only the media marker/icon marks the change.
     assert.doesNotMatch(result.leftHtml, /adoc-diff-word/)
     assert.doesNotMatch(result.leftHtml, /adoc-diff-code-line/)
+  })
+
+  test('pairs a large document-wide rename by position', () => {
+    const build = (prefix: string) =>
+      Array.from({ length: 60 }, (_, index) =>
+        section(
+          `s${index}`,
+          `${prefix} ${index}`,
+          paragraph(index * 3 + 2, `Paragraph ${index} with a stable body.`),
+          index * 3 + 1,
+        ),
+      ).join('')
+
+    const result = diff(build('Section'), build('Chapter'))
+    // Every section changed, but the fast path must still pair the i-th old
+    // section with the i-th new one instead of treating the whole document as
+    // removed then added.
+    assert.equal(result.stats.changedBlocks, 60)
+    assert.equal(result.stats.removedBlocks, 0)
+    assert.equal(result.stats.addedBlocks, 0)
+    assert.equal(result.stats.movedBlocks, 0)
+    assert.equal(result.stats.changes, 60)
+    // The point of the fast path is that the run is paired in linear time: the
+    // generic search would score 60 * 60 = 3600 pairs here.
+    assert.ok(
+      getBlockSimilarityComparisons() < 60 * 4,
+      `expected a linear number of similarity comparisons, got ${getBlockSimilarityComparisons()}`,
+    )
+  })
+
+  test('does not pair a large reordered document by position', () => {
+    const build = (order: readonly number[]) => {
+      let line = 1
+      const sections: string[] = []
+      for (const index of order) {
+        sections.push(
+          section(
+            `s${index}`,
+            `Section ${index}`,
+            paragraph(line + 1, `Paragraph ${index} with a stable body.`),
+            line,
+          ),
+        )
+        line += 3
+      }
+      return sections.join('')
+    }
+
+    const order = Array.from({ length: 60 }, (_, index) => index)
+    const swapped = [...order]
+    ;[swapped[30], swapped[31]] = [swapped[31], swapped[30]]
+
+    const result = diff(build(order), build(swapped))
+    // Reordering two sections must stay a single "moved" region, not become
+    // two rewritten sections through the positional fast path.
+    assert.equal(result.stats.movedBlocks, 1)
+    assert.equal(result.stats.changedBlocks, 0)
+    assert.equal(result.stats.removedBlocks, 0)
+    assert.equal(result.stats.addedBlocks, 0)
+  })
+
+  test('keeps a large insertion to a single added block', () => {
+    const build = (order: readonly number[]) => {
+      let line = 1
+      const sections: string[] = []
+      for (const index of order) {
+        sections.push(
+          section(
+            `s${index}`,
+            `Section ${index}`,
+            paragraph(line + 1, `Paragraph ${index} with a stable body.`),
+            line,
+          ),
+        )
+        line += 3
+      }
+      return sections.join('')
+    }
+
+    const order = Array.from({ length: 60 }, (_, index) => index)
+    const inserted = [...order]
+    inserted.splice(30, 0, 60)
+
+    const result = diff(build(order), build(inserted))
+    assert.equal(result.stats.addedBlocks, 1)
+    assert.equal(result.stats.removedBlocks, 0)
+    assert.equal(result.stats.changedBlocks, 0)
+    assert.equal(result.stats.changes, 1)
+  })
+
+  test('pairs a large rename without source-line anchors by position', () => {
+    const build = (prefix: string) =>
+      Array.from(
+        { length: 40 },
+        (_, index) =>
+          `<div class="sect1"><h2>${prefix} ${index}</h2><div class="sectionbody"><div class="paragraph"><p>Paragraph ${index} with a stable body.</p></div></div></div>`,
+      ).join('')
+
+    const result = diff(build('Section'), build('Chapter'))
+    assert.equal(result.stats.changedBlocks, 40)
+    assert.equal(result.stats.removedBlocks, 0)
+    assert.equal(result.stats.addedBlocks, 0)
   })
 })

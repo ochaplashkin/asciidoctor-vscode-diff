@@ -145,6 +145,21 @@ const LONG_SIMILARITY_THRESHOLD = 0.5
 const SHORT_TEXT_LIMIT = 120
 
 /**
+ * Smallest replacement run for which the positional fast path is attempted.
+ *
+ * Below this size, comparing every removed block with every added one is cheap,
+ * and running the similarity search first preserves the historical pairing of
+ * small runs exactly. Above it, a document-wide edit (a global rename, for
+ * example) changes every ancestor signature and turns the whole run into one
+ * removed/added pair, which the similarity search then evaluates in O(n²).
+ */
+const POSITIONAL_PAIRING_MIN_RUN = 32
+
+// Tolerance when comparing positional and neighbouring similarity scores: a
+// neighbouring block must be clearly more similar to disqualify the fast path.
+const POSITIONAL_SIMILARITY_EPSILON = 0.01
+
+/**
  * Asciidoctor's HTML5 converter marks real data tables with `tableblock`.
  * Layout tables (the ones inside `div.admonitionblock`) do not have it, so a
  * tag-only check must not send admonitions through the table diff.
@@ -531,6 +546,7 @@ export function diffBlocks(
   rightRoot: Element,
   options: DiffRenderOptions = defaultDiffRenderOptions,
 ): BlockDiffResult {
+  blockSimilarityComparisons = 0
   const stats: DiffStats = {
     changes: 0,
     visualChanges: 0,
@@ -860,12 +876,50 @@ function elementText(el: Element): string {
   return text
 }
 
-function textSimilarity(left: string, right: string): number {
-  if (left === right) {
-    return 1
+/**
+ * The set of words of a text, lowercased. Building this set is the expensive
+ * part of the word-set similarity, so callers that score the same block
+ * against several candidates (the pairing search) compute it once.
+ */
+function textWords(text: string): ReadonlySet<string> {
+  return new Set(text.toLowerCase().split(/\s+/).filter(Boolean))
+}
+
+/**
+ * The word sets of the blocks of a replacement run, computed once per block
+ * instead of once per candidate pair. Without it, a run of N same-size blocks
+ * rebuilt the same two sets N² times.
+ */
+const elementWordCache = new WeakMap<Element, ReadonlySet<string>>()
+
+// Counts the block pairs scored since the last `diffBlocks` call. The
+// positional fast path keeps this linear for a document-wide edit; the
+// performance regression tests assert that, without relying on wall-clock
+// timing. The counter costs one increment per comparison.
+let blockSimilarityComparisons = 0
+
+/**
+ * The number of block pairs scored by the last `diffBlocks` call. Used by the
+ * performance regression tests to check that a document-wide edit does not fall
+ * back to the O(n²) similarity search.
+ */
+export function getBlockSimilarityComparisons(): number {
+  return blockSimilarityComparisons
+}
+
+function elementWords(el: Element): ReadonlySet<string> {
+  let words = elementWordCache.get(el)
+  if (words === undefined) {
+    words = textWords(elementText(el))
+    elementWordCache.set(el, words)
   }
-  const leftWords = new Set(left.toLowerCase().split(/\s+/).filter(Boolean))
-  const rightWords = new Set(right.toLowerCase().split(/\s+/).filter(Boolean))
+  return words
+}
+
+function wordsSimilarity(
+  leftWords: ReadonlySet<string>,
+  rightWords: ReadonlySet<string>,
+): number {
   if (leftWords.size === 0 && rightWords.size === 0) {
     return 1
   }
@@ -879,6 +933,50 @@ function textSimilarity(left: string, right: string): number {
     }
   }
   return (2 * common) / (leftWords.size + rightWords.size)
+}
+
+/**
+ * The similarity of two blocks whose text and word sets have already been
+ * computed, so the pairing search does not rebuild them for every pair.
+ */
+function blockSimilarity(left: Element, right: Element): number {
+  blockSimilarityComparisons++
+  if (elementText(left) === elementText(right)) {
+    return 1
+  }
+  return wordsSimilarity(elementWords(left), elementWords(right))
+}
+
+/**
+ * The structural facts `sameBlockRole` compares, captured once per block of a
+ * replacement run. `blockChildren` and `visualClasses` walk the subtree and
+ * split the class attribute, which used to happen for every candidate pair.
+ */
+interface BlockRole {
+  readonly tagName: string
+  readonly container: boolean
+  readonly classes: readonly string[]
+}
+
+function blockRole(el: Element): BlockRole {
+  return {
+    tagName: el.tagName,
+    container: blockChildren(el).length > 0,
+    classes: visualClasses(el),
+  }
+}
+
+function sameBlockRoleOf(left: BlockRole, right: BlockRole): boolean {
+  if (left.tagName !== right.tagName) {
+    return false
+  }
+  if (!left.container && !right.container) {
+    return true
+  }
+  if (left.classes.length === 0 || right.classes.length === 0) {
+    return true
+  }
+  return left.classes.some((className) => right.classes.includes(className))
 }
 
 function pairReplacements(pairs: Alignment[]): Alignment[] {
@@ -908,22 +1006,6 @@ function pairReplacements(pairs: Alignment[]): Alignment[] {
 }
 
 /**
- * Pairs a replacement run structurally first.
- *
- * The old implementation only paired blocks whose word sets were similar
- * enough (`SIMILARITY_THRESHOLD`), which made a short change such as `2` -> `3`
- * or `one` -> `second` look like a whole-block removal plus addition, and could
- * paint an entire container (`#content`, `.sectionbody`) red/green. Pairing the
- * first unused same-tag block in order keeps the recursion going: a matched
- * pair is diffed inside, so only the smallest changed unit is marked.
- *
- * Similarity remains as a fallback for the leftovers when the counts or tags in
- * the run do not line up positionally. It must not be limited to short blocks:
- * a long paragraph with one changed word is still the same block roles and
- * shares most of its words, so pairing it lets the word diff stay local instead
- * of painting the whole paragraph as removed and added.
- */
-/**
  * Whether two blocks play the same structural role: same tag, and at least one
  * shared visual class for containers. Pairing by tag alone would pair a
  * `div.listingblock` with a `div.paragraph` when a code block is replaced by
@@ -931,20 +1013,142 @@ function pairReplacements(pairs: Alignment[]): Alignment[] {
  * block next to it unpaired.
  */
 function sameBlockRole(left: Element, right: Element): boolean {
-  if (left.tagName !== right.tagName) {
+  return sameBlockRoleOf(blockRole(left), blockRole(right))
+}
+
+/**
+ * The similarity threshold that applies to a pair of block texts: long blocks
+ * need a stronger overlap, see `LONG_SIMILARITY_THRESHOLD`.
+ */
+function similarityThreshold(leftText: string, rightText: string): number {
+  return leftText.length > SHORT_TEXT_LIMIT ||
+    rightText.length > SHORT_TEXT_LIMIT
+    ? LONG_SIMILARITY_THRESHOLD
+    : SIMILARITY_THRESHOLD
+}
+
+/**
+ * Whether a large replacement run can be paired strictly by position.
+ *
+ * A run of equal size whose blocks keep their order and are similar enough is
+ * the common shape of a document-wide edit: a global rename or replacement
+ * changes the signature of every ancestor section, so the block-level LCS sees
+ * one large "removed" run and one large "added" run, even though the i-th
+ * removed block is the i-th added one. Evaluating that with the generic
+ * similarity search is O(n²) and freezes the diff on documents where every
+ * section is touched.
+ *
+ * The guard rails keep the fast path from changing the pairing of runs where
+ * position is not a reliable signal:
+ *
+ * - same block roles at every position;
+ * - when source-line anchors are available, they must be monotonic on both
+ *   sides, and either identical or shifted by a constant offset. A reordered
+ *   block breaks monotonicity, so it keeps the generic search (and the
+ *   "moved block" detection);
+ * - at most a small fraction of the positional pairs may be dissimilar. A
+ *   document regenerated wholesale at the same positions keeps the historical
+ *   remove/add pairing instead of pretending every block was edited;
+ * - without line anchors, every pair must be similar and no immediate
+ *   neighbour may be a better match than the positional one.
+ */
+function canPairReplacementRunPositionally(
+  removed: Element[],
+  added: Element[],
+  leftRoles: readonly BlockRole[],
+  rightRoles: readonly BlockRole[],
+): boolean {
+  const count = removed.length
+  if (count !== added.length || count < POSITIONAL_PAIRING_MIN_RUN) {
     return false
   }
-  const leftContainer = blockChildren(left).length > 0
-  const rightContainer = blockChildren(right).length > 0
-  if (!leftContainer && !rightContainer) {
-    return true
+
+  let linesAvailable = true
+  let sameLine = true
+  let constantDelta = true
+  let firstDelta: number | undefined
+  let previousLeftLine: number | undefined
+  let previousRightLine: number | undefined
+  let dissimilar = 0
+  // Dissimilar pairs that the generic search would pair positionally anyway
+  // (a container, a verbatim block, a media block, a short text). Keeping only
+  // those in the fast path preserves the historical remove/add pairing of long
+  // unrelated paragraphs.
+  let dissimilarPairable = 0
+  const scores: number[] = []
+
+  for (let index = 0; index < count; index++) {
+    if (!sameBlockRoleOf(leftRoles[index], rightRoles[index])) {
+      return false
+    }
+
+    const leftLine = dataLineOf(removed[index])
+    const rightLine = dataLineOf(added[index])
+    if (leftLine === undefined || rightLine === undefined) {
+      linesAvailable = false
+    } else {
+      if (leftLine !== rightLine) {
+        sameLine = false
+      }
+      if (
+        (previousLeftLine !== undefined && leftLine < previousLeftLine) ||
+        (previousRightLine !== undefined && rightLine < previousRightLine)
+      ) {
+        // A reordered block: position no longer identifies the block.
+        return false
+      }
+      const delta = rightLine - leftLine
+      if (firstDelta === undefined) {
+        firstDelta = delta
+      } else if (delta !== firstDelta) {
+        constantDelta = false
+      }
+      previousLeftLine = leftLine
+      previousRightLine = rightLine
+    }
+
+    const leftText = elementText(removed[index])
+    const rightText = elementText(added[index])
+    const score =
+      leftText === rightText ? 1 : blockSimilarity(removed[index], added[index])
+    scores.push(score)
+    if (score < similarityThreshold(leftText, rightText)) {
+      dissimilar++
+      if (canPairPositionally(removed[index], added[index])) {
+        dissimilarPairable++
+      }
+    }
   }
-  const leftClasses = visualClasses(left)
-  const rightClasses = visualClasses(right)
-  if (leftClasses.length === 0 || rightClasses.length === 0) {
-    return true
+
+  const allowedDissimilar =
+    linesAvailable && sameLine ? Math.max(1, Math.floor(count * 0.1)) : 0
+  if (dissimilar > allowedDissimilar || dissimilarPairable < dissimilar) {
+    return false
   }
-  return leftClasses.some((className) => rightClasses.includes(className))
+
+  if (linesAvailable) {
+    // Identical anchors mean the blocks sit at the same source position. A
+    // constant offset is the same document after an insertion/deletion above
+    // the run. A varying offset means blocks moved within the run.
+    return sameLine || constantDelta
+  }
+
+  // No line anchors to rely on: require a locally optimal positional match.
+  // Without this check, two similar sibling blocks could be swapped without
+  // the source lines revealing it.
+  for (let index = 0; index < count; index++) {
+    for (const offset of [-1, 1]) {
+      const neighbour = added[index + offset]
+      if (neighbour === undefined) {
+        continue
+      }
+      const neighbourScore = blockSimilarity(removed[index], neighbour)
+      if (neighbourScore > scores[index] + POSITIONAL_SIMILARITY_EPSILON) {
+        return false
+      }
+    }
+  }
+  return true
 }
 
 function canPairPositionally(left: Element, right: Element): boolean {
@@ -965,50 +1169,89 @@ function canPairPositionally(left: Element, right: Element): boolean {
   )
 }
 
+/**
+ * Pairs a replacement run.
+ *
+ * A large run that keeps its order (a document-wide rename, for example) is
+ * paired by position, which is linear. Otherwise the generic search pairs by
+ * content first: the old implementation only paired blocks whose word sets
+ * were similar enough (`SIMILARITY_THRESHOLD`), which made a short change such
+ * as `2` -> `3` or `one` -> `second` look like a whole-block removal plus
+ * addition, and could paint an entire container (`#content`, `.sectionbody`)
+ * red/green. Pairing the first unused same-tag block in order keeps the
+ * recursion going: a matched pair is diffed inside, so only the smallest
+ * changed unit is marked.
+ *
+ * Similarity remains as a fallback for the leftovers when the counts or tags in
+ * the run do not line up positionally. It must not be limited to short blocks:
+ * a long paragraph with one changed word is still the same block roles and
+ * shares most of its words, so pairing it lets the word diff stay local instead
+ * of painting the whole paragraph as removed and added.
+ */
 function pairReplacementRun(removed: Element[], added: Element[]): Alignment[] {
   const paired = new Map<Element, Element>()
   const usedAdded = new Set<number>()
+  // Captured once per element: blockChildren() and visualClasses() walk the
+  // element, and the generic search below used to call them for every pair.
+  const leftRoles = removed.map(blockRole)
+  const rightRoles = added.map(blockRole)
 
-  // Pair by content first. When an item is inserted in the middle of a list,
-  // pairing the first unused same-tag block by position pairs the changed item
-  // with the inserted one and shifts every following item, which paints whole
-  // lists and nested blocks as removed/added. Similarity keeps "two" paired with
-  // "two" and leaves "inserted" as the one-sided addition.
-  const candidates: Array<{
-    leftIndex: number
-    rightIndex: number
-    score: number
-  }> = []
-  for (let leftIndex = 0; leftIndex < removed.length; leftIndex++) {
-    for (let rightIndex = 0; rightIndex < added.length; rightIndex++) {
-      if (!sameBlockRole(removed[leftIndex], added[rightIndex])) {
+  // A large run that keeps its order is paired in O(n): the generic search
+  // below would compare every removed block with every added one.
+  if (
+    canPairReplacementRunPositionally(removed, added, leftRoles, rightRoles)
+  ) {
+    for (let index = 0; index < removed.length; index++) {
+      paired.set(removed[index], added[index])
+      usedAdded.add(index)
+    }
+  } else {
+    // Pair by content. When an item is inserted in the middle of a list,
+    // pairing the first unused same-tag block by position pairs the changed
+    // item with the inserted one and shifts every following item, which paints
+    // whole lists and nested blocks as removed/added. Similarity keeps "two"
+    // paired with "two" and leaves "inserted" as the one-sided addition.
+    const leftTexts = removed.map(elementText)
+    const rightTexts = added.map(elementText)
+    const leftWords = removed.map(elementWords)
+    const rightWords = added.map(elementWords)
+    const candidates: Array<{
+      leftIndex: number
+      rightIndex: number
+      score: number
+    }> = []
+    for (let leftIndex = 0; leftIndex < removed.length; leftIndex++) {
+      for (let rightIndex = 0; rightIndex < added.length; rightIndex++) {
+        if (!sameBlockRoleOf(leftRoles[leftIndex], rightRoles[rightIndex])) {
+          continue
+        }
+        const leftText = leftTexts[leftIndex]
+        const rightText = rightTexts[rightIndex]
+        // The word sets are computed once per element above; only the set
+        // intersection remains, instead of rebuilding both sets for every pair.
+        const score =
+          leftText === rightText
+            ? 1
+            : wordsSimilarity(leftWords[leftIndex], rightWords[rightIndex])
+        if (score >= similarityThreshold(leftText, rightText)) {
+          candidates.push({ leftIndex, rightIndex, score })
+        }
+      }
+    }
+    candidates.sort(
+      (a, b) =>
+        b.score - a.score ||
+        a.leftIndex - b.leftIndex ||
+        a.rightIndex - b.rightIndex,
+    )
+    for (const candidate of candidates) {
+      const leftEl = removed[candidate.leftIndex]
+      if (paired.has(leftEl) || usedAdded.has(candidate.rightIndex)) {
         continue
       }
-      const leftText = elementText(removed[leftIndex])
-      const rightText = elementText(added[rightIndex])
-      const score = textSimilarity(leftText, rightText)
-      const long =
-        leftText.length > SHORT_TEXT_LIMIT ||
-        rightText.length > SHORT_TEXT_LIMIT
-      const threshold = long ? LONG_SIMILARITY_THRESHOLD : SIMILARITY_THRESHOLD
-      if (score >= threshold) {
-        candidates.push({ leftIndex, rightIndex, score })
-      }
+      usedAdded.add(candidate.rightIndex)
+      paired.set(leftEl, added[candidate.rightIndex])
     }
-  }
-  candidates.sort(
-    (a, b) =>
-      b.score - a.score ||
-      a.leftIndex - b.leftIndex ||
-      a.rightIndex - b.rightIndex,
-  )
-  for (const candidate of candidates) {
-    const leftEl = removed[candidate.leftIndex]
-    if (paired.has(leftEl) || usedAdded.has(candidate.rightIndex)) {
-      continue
-    }
-    usedAdded.add(candidate.rightIndex)
-    paired.set(leftEl, added[candidate.rightIndex])
   }
 
   // One-to-one replacements that share no word (a short `2` -> `3`, a table
@@ -2393,13 +2636,22 @@ function pairColumnRun(
 ): ColumnPair[] {
   const paired = new Map<number, number>()
   const usedRight = new Set<number>()
+  // Column signatures are rebuilt and re-tokenized for every candidate pair in
+  // the generic version of this search. Columns are few, but a wide table with
+  // many changed columns should still not repeat the split for each pair.
+  const leftTexts = leftSignatures.map(columnWords)
+  const rightTexts = rightSignatures.map(columnWords)
+  const leftWords = leftTexts.map(textWords)
+  const rightWords = rightTexts.map(textWords)
   const candidates: Array<{ left: number; right: number; score: number }> = []
   for (const leftIndex of left) {
     for (const rightIndex of right) {
-      const score = textSimilarity(
-        columnWords(leftSignatures[leftIndex]),
-        columnWords(rightSignatures[rightIndex]),
-      )
+      const leftText = leftTexts[leftIndex]
+      const rightText = rightTexts[rightIndex]
+      const score =
+        leftText === rightText
+          ? 1
+          : wordsSimilarity(leftWords[leftIndex], rightWords[rightIndex])
       if (score >= SIMILARITY_THRESHOLD) {
         candidates.push({ left: leftIndex, right: rightIndex, score })
       }
