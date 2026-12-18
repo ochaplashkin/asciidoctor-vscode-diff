@@ -1,3 +1,8 @@
+// Must match `SOURCE_BUTTON_POSITIONS` in
+// `src/features/preview/previewConfig.ts` and the enum of
+// `asciidoc.preview.sourceButtonPosition` in package.json.
+export type SourceButtonPosition = 'left' | 'right'
+
 export interface PreviewSettings {
   source: string
   line: number
@@ -9,8 +14,10 @@ export interface PreviewSettings {
   disableSecurityWarnings: boolean
   doubleClickToSwitchToEditor: boolean
   preservePreviewWhenHidden: boolean
-  // Whether to render the in-page "View Source Code" action.
+  // Whether to render the in-page "View Source Code" action and which edge it
+  // is aligned to. The action stays visible while the preview is scrolled.
   showSourceButton?: boolean
+  sourceButtonPosition?: SourceButtonPosition
   // Whether path pairs in the rendered text get a comparison icon, and which
   // separators are recognized.
   pathPairIcons?: {

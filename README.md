@@ -32,6 +32,8 @@ result rather than in the source text.
 - An optional preview-first mode: set `asciidoc.preview.openInPreview` to open `.adoc`
   files as rendered pages, each in its own tab of the same editor group, with a
   **View Source Code** action at the top of the preview that opens the source to its left.
+  When the source is open, a **View Render** action above its first line opens or reveals
+  the rendered preview beside it.
   Opening a file that already has a preview reveals that preview instead of opening the
   source again; set `asciidoc.preview.openSourceOnFileDoubleClick` to keep a source tab
   open beside the preview instead (disabled by default).
@@ -157,13 +159,17 @@ edits, an image change, a removed long section and formatting/link/anchor differ
 | `asciidoc.diff.showStats` | `true` | Show the color legend. The change navigator is always available, and the detailed `+added −removed ~changed` numbers are in its tooltip. |
 | `asciidoc.preview.pathPairIcons.enabled` | `false` | Show a small comparison icon next to path pairs in the preview. The pair text stays plain text. |
 | `asciidoc.preview.pathPairIcons.separators` | `[":", "=>"]` | Separators recognized between the two paths when the path-pair icons are enabled. |
+| `asciidoc.preview.sourceButtonPosition` | `left` | Edge of the preview where the **View Source Code** action is aligned (`left` or `right`). The action stays visible while scrolling. |
 
 Preview-first mode is controlled by `asciidoc.preview.openInPreview` (default `false`);
 it is not a diff setting. In that mode, opening an AsciiDoc file that already has a
 preview reveals the preview instead of opening its source; set
 `asciidoc.preview.openSourceOnFileDoubleClick` to `true` to keep the source tab open
 beside the preview (default `false`). The preview's **View Source Code** action always
-opens the source on purpose.
+opens the source on purpose; it is aligned to the left edge and stays visible while you
+scroll, and `asciidoc.preview.sourceButtonPosition` can align it to the right instead.
+The source editor offers the opposite **View Render** action above its first line: it
+opens the rendered preview beside the source, or reveals the existing preview.
 
 ## What comes from upstream
 

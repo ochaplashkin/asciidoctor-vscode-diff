@@ -35,8 +35,9 @@ node manual-check/real-render.mjs
 
 # Browser check of the preview-first mode: renders a document with
 # `asciidoc.preview.openInPreview`, runs the real preview client, verifies the
-# in-page "View Source Code" action and writes screenshots of three designs
-# (top bar, floating pill, text link). Needs Google Chrome.
+# in-page "View Source Code" action stays visible and clickable after scrolling
+# for both edges of `asciidoc.preview.sourceButtonPosition`, and writes the
+# screenshots. Needs Google Chrome.
 node manual-check/source-button.mjs
 ```
 

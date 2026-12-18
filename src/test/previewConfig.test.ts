@@ -15,6 +15,7 @@ describe('asciidoc.preview configuration', () => {
     await asciidocConfig.update('preview.useEditorStyle', undefined)
     await asciidocConfig.update('preview.pathPairIcons.enabled', undefined)
     await asciidocConfig.update('preview.pathPairIcons.separators', undefined)
+    await asciidocConfig.update('preview.sourceButtonPosition', undefined)
   })
 
   test('falls back to the vscode style when nothing is configured', async () => {
@@ -51,6 +52,42 @@ describe('asciidoc.preview configuration', () => {
     const config = AsciidocPreviewConfiguration.getForResource(file)
     assert.equal(config.pathPairIconsEnabled, true)
     assert.deepEqual(config.pathPairIconSeparators, ['=>'])
+  })
+
+  test('aligns the source action to the left by default', async () => {
+    const file = await createFile(
+      '= Title\n\nSome content',
+      'source-button-position-default.adoc',
+    )
+    createdFiles.push(file)
+    const config = AsciidocPreviewConfiguration.getForResource(file)
+    assert.equal(config.sourceButtonPosition, 'left')
+  })
+
+  test('honors the source action position', async () => {
+    const file = await createFile(
+      '= Title\n\nSome content',
+      'source-button-position-configured.adoc',
+    )
+    createdFiles.push(file)
+    await vscode.workspace
+      .getConfiguration('asciidoc', null)
+      .update('preview.sourceButtonPosition', 'right')
+    const config = AsciidocPreviewConfiguration.getForResource(file)
+    assert.equal(config.sourceButtonPosition, 'right')
+  })
+
+  test('falls back to the left edge when the source action position is invalid', async () => {
+    const file = await createFile(
+      '= Title\n\nSome content',
+      'source-button-position-invalid.adoc',
+    )
+    createdFiles.push(file)
+    await vscode.workspace
+      .getConfiguration('asciidoc', null)
+      .update('preview.sourceButtonPosition', 'center')
+    const config = AsciidocPreviewConfiguration.getForResource(file)
+    assert.equal(config.sourceButtonPosition, 'left')
   })
 
   test('honors an explicit preview.defaultStyle', async () => {

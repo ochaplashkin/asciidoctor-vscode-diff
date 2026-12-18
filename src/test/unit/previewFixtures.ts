@@ -20,6 +20,7 @@ const config = {
   markEditorSelection: true,
   preservePreviewWhenHidden: false,
   openInPreview: false,
+  sourceButtonPosition: 'left',
   pathPairIconsEnabled: false,
   pathPairIconSeparators: [':', '=>'],
   lineHeight: Number.NaN,

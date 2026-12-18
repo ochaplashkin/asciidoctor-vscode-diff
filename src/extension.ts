@@ -48,6 +48,7 @@ import { PreviewOnOpenManager } from './features/preview/openInPreview.js'
 import { AsciidocContentProvider } from './features/preview/previewContentProvider.js'
 import { AsciidocPreviewManager } from './features/preview/previewManager.js'
 import { PreviewWorkerClient } from './features/preview/previewWorkerClient.js'
+import { ViewRenderCodeLensProvider } from './features/preview/viewRenderCodeLens.js'
 import {
   AsciidoctorExtensionsSecurityPolicyArbiter,
   AsciidoctorExtensionsTrustModeSelector,
@@ -215,6 +216,12 @@ export async function activate(context: vscode.ExtensionContext) {
     ),
   )
   context.subscriptions.push(
+    vscode.languages.registerCodeLensProvider(
+      selector,
+      new ViewRenderCodeLensProvider(),
+    ),
+  )
+  context.subscriptions.push(
     vscode.languages.registerWorkspaceSymbolProvider(
       new AsciidocWorkspaceSymbolProvider(symbolProvider),
     ),
@@ -257,6 +264,7 @@ export async function activate(context: vscode.ExtensionContext) {
   commandManager.register(
     new commands.ViewSourceCommand(previewManager, previewOnOpen),
   )
+  commandManager.register(new commands.ViewRenderCommand(previewManager))
   commandManager.register(
     new commands.EnableOpenInPreviewCommand(previewOnOpen),
   )

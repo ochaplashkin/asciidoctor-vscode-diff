@@ -114,6 +114,7 @@
   "preview.staleImage.title": "This image could not be updated: the previous version is displayed.",
   "preview.styleLoadError.message": "Could not load style 'asciidoc.preview.style': {0}.",
   "preview.unlocked.title": "Preview {0}",
+  "preview.viewRender": "View Render",
   "preview.viewSourceCode": "View Source Code",
   "security.asciidoctorExtensionsTrustModeSelector.title": "Select trust mode for Asciidoctor.js extensions in this workspace.",
   "security.asciidoctorTemplatesTrustModeSelector.title": "Select trust mode for Asciidoctor templates in this workspace.",

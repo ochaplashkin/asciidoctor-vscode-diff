@@ -74,7 +74,9 @@ updatePathPairIcons()
 // Preview-first mode: offer a way back to the source from the rendered page.
 // The bar is outside `#preview-root`, so incremental content updates keep it.
 if (settings.showSourceButton) {
-  installSourceButton(messaging, strings.viewSourceCode)
+  installSourceButton(messaging, strings.viewSourceCode, {
+    position: settings.sourceButtonPosition,
+  })
 }
 
 window.cspAlerter.setPoster(messaging)

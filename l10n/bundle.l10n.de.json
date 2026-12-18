@@ -114,6 +114,7 @@
   "preview.staleImage.title": "Dieses Bild konnte nicht aktualisiert werden: Die vorherige Version wird angezeigt.",
   "preview.styleLoadError.message": "Stilvorlage 'asciidoc.preview.style' kann nicht geladen werden: {0}.",
   "preview.unlocked.title": "Vorschau {0}",
+  "preview.viewRender": "Vorschau anzeigen",
   "preview.viewSourceCode": "Quelltext anzeigen",
   "security.asciidoctorExtensionsTrustModeSelector.title": "Einschränkungen für Asciidoctor.js-Erweiterungen in diesem Arbeitsbereich auswählen.",
   "security.asciidoctorTemplatesTrustModeSelector.title": "Einschränkungen für Asciidoctor Vorlagen in diesen Arbeitsbereich auswählen.",

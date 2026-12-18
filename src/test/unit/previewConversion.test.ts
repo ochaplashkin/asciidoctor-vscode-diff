@@ -98,6 +98,29 @@ describe('convertForPreview', () => {
     assert.ok(disabled.html.includes('&quot;showSourceButton&quot;:false'))
   })
 
+  test('passes the source action position to the preview client', async () => {
+    const { host } = fakeHost()
+    const base = previewRequest('= Title\n\nHello')
+    const right = {
+      ...base,
+      config: {
+        ...base.config,
+        sourceButtonPosition: 'right',
+      } as unknown as AsciidocPreviewConfiguration,
+    }
+    const { html } = await render(right, host)
+    assert.ok(
+      html.includes('&quot;sourceButtonPosition&quot;:&quot;right&quot;'),
+      html,
+    )
+
+    const left = await render(base, host)
+    assert.ok(
+      left.html.includes('&quot;sourceButtonPosition&quot;:&quot;left&quot;'),
+      left.html,
+    )
+  })
+
   test('prepends the content of .asciidoctorconfig', async () => {
     const { host } = fakeHost()
     const { html } = await render(

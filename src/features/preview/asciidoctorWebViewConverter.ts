@@ -369,6 +369,8 @@ export class AsciidoctorWebViewConverter {
       // converter, so it never appears in the diff document (which drops the
       // preview client scripts).
       showSourceButton: this.config.openInPreview,
+      // Which edge (left/right) of the preview the source action is aligned to.
+      sourceButtonPosition: this.config.sourceButtonPosition,
       // Whether the preview client decorates path pairs with a comparison icon,
       // and which separators it recognizes. Like the source button, the icon is
       // created by the preview client, not by the converter.

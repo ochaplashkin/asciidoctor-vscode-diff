@@ -38,6 +38,17 @@ Use it when an include was changed *outside* VS Code -- no save event fires ther
 
 This is useful for documents with heavy content -- for example complex MathJax equations that would otherwise re-typeset and jump around on every keystroke.
 
+== Preview-first mode
+
+Set `asciidoc.preview.openInPreview` to open AsciiDoc files as rendered pages instead of
+source editors.
+Each file gets its own preview tab in the same editor group.
+The rendered page shows a **View Source Code** action at the top: it is aligned to the
+left edge by default and stays visible while you scroll.
+Set `asciidoc.preview.sourceButtonPosition` to `right` to align it to the right edge instead.
+When the source editor is open, a **View Render** action above its first line opens or
+reveals the rendered preview beside the source.
+
 == AsciiDoc attributes
 
 Set AsciiDoc attributes used to render the preview through the `asciidoc.preview.asciidoctorAttributes` setting.

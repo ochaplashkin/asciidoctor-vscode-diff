@@ -114,6 +114,7 @@
   "preview.staleImage.title": "この画像を更新できませんでした。以前のバージョンを表示しています。",
   "preview.styleLoadError.message": "'asciidoc.preview.style'のスタイルシートを読み込めませんでした: {0}",
   "preview.unlocked.title": "プレビュー {0}",
+  "preview.viewRender": "レンダリングを表示",
   "preview.viewSourceCode": "ソースコードを表示",
   "security.asciidoctorExtensionsTrustModeSelector.title": "Asciidoctor.js拡張の信頼モードの選択",
   "security.asciidoctorTemplatesTrustModeSelector.title": "Asciidoctorテンプレートの信頼モードの選択",

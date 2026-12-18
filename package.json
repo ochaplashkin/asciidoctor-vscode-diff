@@ -759,11 +759,26 @@
             "order": 16,
             "scope": "window"
           },
+          "asciidoc.preview.sourceButtonPosition": {
+            "type": "string",
+            "default": "left",
+            "markdownDescription": "%asciidoc.preview.sourceButtonPosition.desc%",
+            "enum": [
+              "left",
+              "right"
+            ],
+            "enumDescriptions": [
+              "%asciidoc.preview.sourceButtonPosition.left%",
+              "%asciidoc.preview.sourceButtonPosition.right%"
+            ],
+            "order": 17,
+            "scope": "resource"
+          },
           "asciidoc.preview.pathPairIcons.enabled": {
             "type": "boolean",
             "default": false,
             "markdownDescription": "%asciidoc.preview.pathPairIcons.enabled.desc%",
-            "order": 17,
+            "order": 18,
             "scope": "resource"
           },
           "asciidoc.preview.pathPairIcons.separators": {
@@ -781,7 +796,7 @@
               ]
             },
             "uniqueItems": true,
-            "order": 18,
+            "order": 19,
             "scope": "resource"
           },
           "asciidoc.preview.openAsciiDocLinks": {

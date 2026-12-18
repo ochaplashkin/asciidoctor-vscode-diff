@@ -1,6 +1,8 @@
 // Manual browser check of the preview-first chrome: renders a real preview
 // with `asciidoc.preview.openInPreview` enabled, loads the real preview client
-// scripts and verifies the in-page "View Source Code" action.
+// scripts and verifies the in-page "View Source Code" action, including that it
+// is aligned through `asciidoc.preview.sourceButtonPosition` and stays visible
+// and clickable after scrolling.
 //
 // Run from the repository root after `npm run build && npm run build-test`:
 //   node manual-check/source-button.mjs
@@ -21,6 +23,13 @@ const ORIGIN = 'http://127.0.0.1:48124'
 const repo = process.cwd()
 await mkdir(path.join(repo, 'manual-check', 'screens'), { recursive: true })
 
+const sections = Array.from(
+  { length: 12 },
+  (_, index) => `== Section ${index + 1}
+
+Paragraph ${index + 1} gives the document enough height to scroll.`,
+).join('\n\n')
+
 const doc = `= Preview-first mode
 :description: A rendered document that shows the source action
 
@@ -31,34 +40,9 @@ The document opens as a rendered page when **Open Files in Preview Mode** is on.
 * The source editor is not opened.
 * A **View Source Code** action is available at the top.
 
-== A second section
-
-Some more text so the page has a little height.
+${sections}
 `
 
-const base = previewRequest(doc)
-const request = {
-  ...base,
-  contributions: {
-    previewScripts: [fileUri('/extension/dist/index.js')],
-    previewStyles: [
-      fileUri('/extension/media/editor-selection.css'),
-      fileUri('/extension/media/preview-chrome.css'),
-    ],
-  },
-  config: { ...base.config, openInPreview: true },
-  strings: {
-    ...base.strings,
-    preview: {
-      ...base.strings.preview,
-      viewSourceCode: 'View Source Code',
-    },
-  },
-}
-
-const result = await convertForPreview(request, fakeHost({}).host)
-// `acquireVsCodeApi` is injected by VS Code in a real webview; provide the
-// same tiny surface in a plain page so the real client bundle can run.
 const vscodeApiStub = `<script>window.__messages=[];window.acquireVsCodeApi=function(){return{getState:function(){return{}},setState:function(){},postMessage:function(message){window.__messages.push(message)}}};</script>
 <style>
 /* The webview provides the VS Code theme variables; mirror them for the
@@ -78,22 +62,23 @@ const vscodeApiStub = `<script>window.__messages=[];window.acquireVsCodeApi=func
 }
 body { background: var(--vscode-editor-background); }
 </style>`
-const html = resolveWebviewResources(
-  result.html,
-  result.resources,
-  (resource) => `${ORIGIN}${resource.path}`,
-)
-  .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/gi, '')
-  .replace('<head>', `<head>${vscodeApiStub}`)
+
+async function buildPage(request) {
+  const result = await convertForPreview(request, fakeHost({}).host)
+  return resolveWebviewResources(
+    result.html,
+    result.resources,
+    (resource) => `${ORIGIN}${resource.path}`,
+  )
+    .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/gi, '')
+    .replace('<head>', `<head>${vscodeApiStub}`)
+}
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
-const page = await browser.newPage({ viewport: { width: 900, height: 700 } })
+const context = await browser.newContext({ viewport: { width: 900, height: 700 } })
 const errors = []
-const logs = []
-page.on('pageerror', (error) => errors.push(String(error)))
-page.on('console', (message) => logs.push(`${message.type()}: ${message.text()}`))
 
-await page.route(`${ORIGIN}/**`, async (route) => {
+await context.route(`${ORIGIN}/**`, async (route) => {
   const url = new URL(route.request().url())
   const relative = url.pathname.replace(/^\/extension/, '')
   const file = path.join(repo, decodeURIComponent(relative))
@@ -110,114 +95,131 @@ await page.route(`${ORIGIN}/**`, async (route) => {
   }
 })
 
-await page.setContent(html, { waitUntil: 'load' })
-try {
-  await page.waitForSelector('#preview-source-bar', { timeout: 5000 })
-} catch (error) {
-  const status = await page.evaluate(() => ({
-    body: document.body.innerHTML.slice(0, 500),
-    scripts: [...document.scripts].map((s) => ({ src: s.src, type: s.type })),
-    settings: document
-      .getElementById('vscode-asciidoc-preview-data')
-      ?.getAttribute('data-settings'),
-  }))
-  console.log(JSON.stringify({ status, errors, logs }, null, 2))
-  throw error
-}
-
-const before = await page.evaluate(() => {
-  const bar = document.getElementById('preview-source-bar')
-  const button = bar?.querySelector('button')
-  return {
-    firstChild: document.body.firstElementChild?.id,
-    label: button?.textContent,
-    top: bar?.getBoundingClientRect().top,
-    position: getComputedStyle(bar).position,
-    buttonColor: button ? getComputedStyle(button).color : undefined,
-  }
-})
-await page.screenshot({
-  path: path.join(repo, 'manual-check', 'screens', 'source-button-link.png'),
-})
-
-// Variant: a top toolbar with a filled secondary button.
-const topBar = await page.addStyleTag({
-  content: `
-    .preview-source-bar {
-      margin: 0 0 12px;
-      padding: 8px 0;
-      border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
-    }
-    .preview-source-button {
-      padding: 3px 9px;
-      border: 1px solid var(--vscode-button-border, transparent);
-      border-radius: 2px;
-      background: var(--vscode-button-secondaryBackground, #e5e5e5);
-      color: var(--vscode-button-secondaryForeground, #3b3b3b);
-    }
-    .preview-source-button:hover {
-      background: var(--vscode-button-secondaryHoverBackground, #cccccc);
-      text-decoration: none;
-    }
-  `,
-})
-await page.screenshot({
-  path: path.join(repo, 'manual-check', 'screens', 'source-button-top-bar.png'),
-})
-await topBar.evaluate((element) => element.remove())
-
-// Variant: a floating pill that stays visible while scrolling.
-const floating = await page.addStyleTag({
-  content: `
-    .preview-source-bar {
-      position: fixed;
-      top: 10px;
-      right: 14px;
-      z-index: 10;
-      margin: 0;
-      padding: 0;
-    }
-    .preview-source-button {
-      padding: 4px 12px;
-      border: 1px solid var(--vscode-button-border, transparent);
-      border-radius: 999px;
-      background: var(--vscode-button-secondaryBackground, #e5e5e5);
-      color: var(--vscode-button-secondaryForeground, #3b3b3b);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-    }
-    .preview-source-button:hover {
-      background: var(--vscode-button-secondaryHoverBackground, #cccccc);
-      text-decoration: none;
-    }
-  `,
-})
-await page.screenshot({
-  path: path.join(repo, 'manual-check', 'screens', 'source-button-floating.png'),
-})
-await floating.evaluate((element) => element.remove())
-
-await page.click('#preview-source-bar button')
-const messages = await page.evaluate(() => window.__messages)
-
 const problems = []
-if (before.firstChild !== 'preview-source-bar') {
-  problems.push('the bar is not the first element of the page')
-}
-if (before.label?.trim() !== 'View Source Code') {
-  problems.push(`unexpected label: ${before.label}`)
-}
-if (!(before.top < 100)) {
-  problems.push(`the bar is not at the top: ${before.top}`)
-}
-if (!messages.some((message) => message.type === 'showSource')) {
-  problems.push(`the click did not post a showSource message: ${JSON.stringify(messages)}`)
-}
-if (errors.length > 0) {
-  problems.push(`page errors: ${errors.join(' | ')}`)
+const results = []
+
+async function inspect(position) {
+  const base = previewRequest(doc)
+  const request = {
+    ...base,
+    contributions: {
+      previewScripts: [fileUri('/extension/dist/index.js')],
+      previewStyles: [
+        fileUri('/extension/media/editor-selection.css'),
+        fileUri('/extension/media/preview-chrome.css'),
+      ],
+    },
+    config: {
+      ...base.config,
+      openInPreview: true,
+      sourceButtonPosition: position,
+    },
+    strings: {
+      ...base.strings,
+      preview: {
+        ...base.strings.preview,
+        viewSourceCode: 'View Source Code',
+      },
+    },
+  }
+
+  const page = await context.newPage()
+  const pageErrors = []
+  page.on('pageerror', (error) => pageErrors.push(String(error)))
+  await page.setContent(await buildPage(request), { waitUntil: 'load' })
+  await page.waitForSelector('#preview-source-bar', { timeout: 5000 })
+
+  const readButton = () =>
+    page.evaluate(() => {
+      const bar = document.getElementById('preview-source-bar')
+      const button = bar?.querySelector('button')
+      const barRect = bar?.getBoundingClientRect()
+      const buttonRect = button?.getBoundingClientRect()
+      return {
+        firstChild: document.body.firstElementChild?.id,
+        label: button?.textContent,
+        barPosition: bar ? getComputedStyle(bar).position : undefined,
+        barBackground: bar ? getComputedStyle(bar).backgroundColor : undefined,
+        buttonLeft: buttonRect?.left,
+        buttonRight: buttonRect?.right,
+        buttonTop: buttonRect?.top,
+        buttonBottom: buttonRect?.bottom,
+        scrollY: window.scrollY,
+        viewportHeight: window.innerHeight,
+      }
+    })
+
+  const before = await readButton()
+  await page.screenshot({
+    path: path.join(repo, 'manual-check', 'screens', `source-button-${position}.png`),
+  })
+
+  await page.evaluate(() => window.scrollTo(0, 800))
+  await page.waitForFunction(() => window.scrollY > 0)
+  const afterScroll = await readButton()
+  await page.screenshot({
+    path: path.join(
+      repo,
+      'manual-check',
+      'screens',
+      `source-button-${position}-scrolled.png`,
+    ),
+  })
+
+  await page.click('#preview-source-bar button')
+  const messages = await page.evaluate(() => window.__messages)
+
+  const prefix = `${position}: `
+  if (before.firstChild !== 'preview-source-bar') {
+    problems.push(`${prefix}the bar is not the first element of the page`)
+  }
+  if (before.label?.trim() !== 'View Source Code') {
+    problems.push(`${prefix}unexpected label: ${before.label}`)
+  }
+  if (before.barPosition !== 'sticky') {
+    problems.push(`${prefix}the bar is not sticky: ${before.barPosition}`)
+  }
+  if (!(before.buttonTop >= 0 && before.buttonTop < 100)) {
+    problems.push(`${prefix}the bar is not at the top: ${before.buttonTop}`)
+  }
+  if (position === 'left' && !(before.buttonLeft < 100)) {
+    problems.push(`${prefix}the action is not on the left: ${before.buttonLeft}`)
+  }
+  if (position === 'right' && !(before.buttonRight > 700)) {
+    problems.push(`${prefix}the action is not on the right: ${before.buttonRight}`)
+  }
+  if (afterScroll.scrollY === 0) {
+    problems.push(`${prefix}the page did not scroll`)
+  }
+  if (
+    !(afterScroll.buttonTop >= 0 && afterScroll.buttonBottom <= afterScroll.viewportHeight)
+  ) {
+    problems.push(
+      `${prefix}the action is not visible after scrolling: ${JSON.stringify(afterScroll)}`,
+    )
+  }
+  if (!messages.some((message) => message.type === 'showSource')) {
+    problems.push(
+      `${prefix}the click after scrolling did not post a showSource message: ${JSON.stringify(messages)}`,
+    )
+  }
+  if (pageErrors.length > 0) {
+    problems.push(`${prefix}page errors: ${pageErrors.join(' | ')}`)
+  }
+  errors.push(...pageErrors)
+
+  results.push({ position, before, afterScroll, messages })
+  await page.close()
 }
 
-console.log(JSON.stringify({ before, messages, errors, problems }, null, 2))
-await browser.close()
+try {
+  await inspect('left')
+  await inspect('right')
+} finally {
+  await browser.close()
+}
+
+console.log(JSON.stringify({ results, errors, problems }, null, 2))
 if (problems.length > 0) {
   process.exit(1)
 }

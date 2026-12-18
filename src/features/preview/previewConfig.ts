@@ -32,6 +32,16 @@ function isPathPairSeparator(value: string): value is PathPairSeparator {
   return (PATH_PAIR_SEPARATORS as readonly string[]).includes(value)
 }
 
+// Must match the enum of `asciidoc.preview.sourceButtonPosition` in
+// package.json and `SourceButtonPosition` in `preview-src/settings.ts`.
+const SOURCE_BUTTON_POSITIONS = ['left', 'right'] as const
+
+export type SourceButtonPosition = (typeof SOURCE_BUTTON_POSITIONS)[number]
+
+function isSourceButtonPosition(value: string): value is SourceButtonPosition {
+  return (SOURCE_BUTTON_POSITIONS as readonly string[]).includes(value)
+}
+
 export class AsciidocPreviewConfiguration {
   public static getForResource(resource: vscode.Uri) {
     return new AsciidocPreviewConfiguration(resource)
@@ -48,6 +58,9 @@ export class AsciidocPreviewConfiguration {
   // source editor (see `PreviewOnOpenManager`). The preview also uses it to
   // decide whether to show its in-page "View Source Code" action.
   public readonly openInPreview: boolean
+  // Which edge the preview's in-page "View Source Code" action is aligned to.
+  // The action renders when `openInPreview` is on.
+  public readonly sourceButtonPosition: SourceButtonPosition
   // Whether path pairs in the rendered text get a comparison icon, and which
   // separators are recognized.
   public readonly pathPairIconsEnabled: boolean
@@ -115,6 +128,15 @@ export class AsciidocPreviewConfiguration {
       'preview.openInPreview',
       false,
     )
+    const sourceButtonPosition = asciidocConfig.get<string>(
+      'preview.sourceButtonPosition',
+      'left',
+    )
+    // An unknown value can only come from a hand-edited or stale settings.json:
+    // fall back to the default instead of forwarding it to the webview.
+    this.sourceButtonPosition = isSourceButtonPosition(sourceButtonPosition)
+      ? sourceButtonPosition
+      : 'left'
     this.pathPairIconsEnabled = !!asciidocConfig.get<boolean>(
       'preview.pathPairIcons.enabled',
       false,

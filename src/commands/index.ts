@@ -34,4 +34,5 @@ export {
   ToggleMonospaceCommand,
 } from './toggleFormatting.js'
 export { ToggleLockCommand } from './toggleLock.js'
+export { ViewRenderCommand } from './viewRender.js'
 export { ViewSourceCommand } from './viewSource.js'

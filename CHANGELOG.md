@@ -5,6 +5,11 @@
 
 ## Unreleased
 
+### Improvements
+
+* Keep the **View Source Code** action visible while scrolling the preview and align it to the left edge by default; the new `asciidoc.preview.sourceButtonPosition` setting (`left`/`right`) controls the edge
+* Add a **View Render** action above the first line of an AsciiDoc source editor that opens the rendered preview beside the source or reveals the existing preview
+
 ### Bug fixes
 
 * Show the blue `⇄` selection badge on both files once **Compare** opens a comparison, instead of only on the first file selected with **Select for Comparison**
