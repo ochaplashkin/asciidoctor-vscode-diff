@@ -132,13 +132,13 @@ describe('restoreAfterComparison', () => {
     }
   })
 
-  test('second keeps only the new side, used as the next old side', () => {
+  test('second keeps only the new side, used as the first selected file next time', () => {
     const selection = new CompareSelection()
     try {
       selection.restoreAfterComparison(left, right, 'second')
       assert.equal(selection.selected?.toString(), right.toString())
-      // A single selection is always consumed as the old/left side, so the kept
-      // second file moves into that slot.
+      // A single selection is the first selected file for the next comparison;
+      // `asciidoc.diff.selectionOrder` decides its side there.
       assert.equal(selection.left?.toString(), right.toString())
       assert.equal(selection.right, undefined)
       assert.equal(selection.provideFileDecoration(left), undefined)
@@ -150,27 +150,55 @@ describe('restoreAfterComparison', () => {
 })
 
 describe('CompareWithSelectedCommand', () => {
-  test('opens the comparison with the selected file as the old side', async () => {
+  test('makes the first selected file NEW when selectionOrder is newFirst', async () => {
     const selection = new CompareSelection()
     try {
       const { manager, opened } = fakeManager()
-      const selected = vscode.Uri.file('/workspace/old.adoc')
-      const target = vscode.Uri.file('/workspace/new.adoc')
-      selection.select(selected)
+      const firstSelected = vscode.Uri.file('/workspace/new.adoc')
+      const clicked = vscode.Uri.file('/workspace/old.adoc')
+      selection.select(firstSelected)
 
-      const command = new CompareWithSelectedCommand(manager, selection)
-      await command.execute(target)
+      const command = new CompareWithSelectedCommand(
+        manager,
+        selection,
+        () => 'newFirst',
+      )
+      await command.execute(clicked)
 
       assert.equal(opened.length, 1)
-      assert.equal(opened[0][0].toString(), selected.toString())
-      assert.equal(opened[0][1].toString(), target.toString())
+      assert.equal(opened[0][0].toString(), clicked.toString())
+      assert.equal(opened[0][1].toString(), firstSelected.toString())
       // Both compared files are marked while the panel is open; the close event
       // then applies `asciidoc.diff.preserveSelection`.
-      assert.equal(selection.selected?.toString(), selected.toString())
-      assert.equal(selection.left?.toString(), selected.toString())
-      assert.equal(selection.right?.toString(), target.toString())
-      assert.equal(selection.provideFileDecoration(selected)?.badge, '⇄')
-      assert.equal(selection.provideFileDecoration(target)?.badge, '⇄')
+      assert.equal(selection.left?.toString(), clicked.toString())
+      assert.equal(selection.right?.toString(), firstSelected.toString())
+      assert.equal(selection.provideFileDecoration(clicked)?.badge, '⇄')
+      assert.equal(selection.provideFileDecoration(firstSelected)?.badge, '⇄')
+    } finally {
+      selection.dispose()
+    }
+  })
+
+  test('makes the first selected file OLD when selectionOrder is oldFirst', async () => {
+    const selection = new CompareSelection()
+    try {
+      const { manager, opened } = fakeManager()
+      const firstSelected = vscode.Uri.file('/workspace/old.adoc')
+      const clicked = vscode.Uri.file('/workspace/new.adoc')
+      selection.select(firstSelected)
+
+      const command = new CompareWithSelectedCommand(
+        manager,
+        selection,
+        () => 'oldFirst',
+      )
+      await command.execute(clicked)
+
+      assert.equal(opened.length, 1)
+      assert.equal(opened[0][0].toString(), firstSelected.toString())
+      assert.equal(opened[0][1].toString(), clicked.toString())
+      assert.equal(selection.left?.toString(), firstSelected.toString())
+      assert.equal(selection.right?.toString(), clicked.toString())
     } finally {
       selection.dispose()
     }
@@ -183,37 +211,49 @@ describe('CompareWithSelectedCommand', () => {
       const right = vscode.Uri.file('/workspace/new.adoc')
       selection.selectPair(left, right)
 
-      for (const side of [left, right]) {
-        const { manager, opened } = fakeManager()
-        const command = new CompareWithSelectedCommand(manager, selection)
-        await command.execute(side)
+      for (const order of ['newFirst', 'oldFirst'] as const) {
+        for (const side of [left, right]) {
+          const { manager, opened } = fakeManager()
+          const command = new CompareWithSelectedCommand(
+            manager,
+            selection,
+            () => order,
+          )
+          await command.execute(side)
 
-        assert.equal(opened.length, 1)
-        assert.equal(opened[0][0].toString(), left.toString())
-        assert.equal(opened[0][1].toString(), right.toString())
+          assert.equal(opened.length, 1)
+          assert.equal(opened[0][0].toString(), left.toString())
+          assert.equal(opened[0][1].toString(), right.toString())
+        }
       }
     } finally {
       selection.dispose()
     }
   })
 
-  test('compares a third file with the old side of a saved pair', async () => {
+  test('keeps a saved pair order when comparing a third file', async () => {
     const selection = new CompareSelection()
     try {
-      const { manager, opened } = fakeManager()
       const left = vscode.Uri.file('/workspace/old.adoc')
       const right = vscode.Uri.file('/workspace/new.adoc')
       const third = vscode.Uri.file('/workspace/other.adoc')
-      selection.selectPair(left, right)
 
-      const command = new CompareWithSelectedCommand(manager, selection)
-      await command.execute(third)
+      for (const order of ['newFirst', 'oldFirst'] as const) {
+        selection.selectPair(left, right)
+        const { manager, opened } = fakeManager()
+        const command = new CompareWithSelectedCommand(
+          manager,
+          selection,
+          () => order,
+        )
+        await command.execute(third)
 
-      assert.equal(opened.length, 1)
-      assert.equal(opened[0][0].toString(), left.toString())
-      assert.equal(opened[0][1].toString(), third.toString())
-      assert.equal(selection.left?.toString(), left.toString())
-      assert.equal(selection.right?.toString(), third.toString())
+        assert.equal(opened.length, 1)
+        assert.equal(opened[0][0].toString(), left.toString())
+        assert.equal(opened[0][1].toString(), third.toString())
+        assert.equal(selection.left?.toString(), left.toString())
+        assert.equal(selection.right?.toString(), third.toString())
+      }
       assert.equal(selection.provideFileDecoration(right), undefined)
       assert.equal(selection.provideFileDecoration(third)?.badge, '⇄')
     } finally {
@@ -221,21 +261,30 @@ describe('CompareWithSelectedCommand', () => {
     }
   })
 
-  test('uses a kept second side as the old side', async () => {
+  test('applies selectionOrder to a kept single side', async () => {
     const selection = new CompareSelection()
     try {
-      const { manager, opened } = fakeManager()
       const left = vscode.Uri.file('/workspace/old.adoc')
       const right = vscode.Uri.file('/workspace/new.adoc')
       const third = vscode.Uri.file('/workspace/other.adoc')
-      selection.restoreAfterComparison(left, right, 'second')
 
-      const command = new CompareWithSelectedCommand(manager, selection)
-      await command.execute(third)
+      for (const [order, expectedLeft, expectedRight] of [
+        ['newFirst', third, right],
+        ['oldFirst', right, third],
+      ] as const) {
+        selection.restoreAfterComparison(left, right, 'second')
+        const { manager, opened } = fakeManager()
+        const command = new CompareWithSelectedCommand(
+          manager,
+          selection,
+          () => order,
+        )
+        await command.execute(third)
 
-      assert.equal(opened.length, 1)
-      assert.equal(opened[0][0].toString(), right.toString())
-      assert.equal(opened[0][1].toString(), third.toString())
+        assert.equal(opened.length, 1)
+        assert.equal(opened[0][0].toString(), expectedLeft.toString())
+        assert.equal(opened[0][1].toString(), expectedRight.toString())
+      }
     } finally {
       selection.dispose()
     }
@@ -248,7 +297,11 @@ describe('CompareWithSelectedCommand', () => {
       const selected = vscode.Uri.file('/workspace/old.adoc')
       selection.select(selected)
 
-      const command = new CompareWithSelectedCommand(manager, selection)
+      const command = new CompareWithSelectedCommand(
+        manager,
+        selection,
+        () => 'newFirst',
+      )
       await command.execute(selected)
 
       assert.equal(opened.length, 0)
@@ -263,7 +316,11 @@ describe('CompareWithSelectedCommand', () => {
     const selection = new CompareSelection()
     try {
       const { manager, opened } = fakeManager()
-      const command = new CompareWithSelectedCommand(manager, selection)
+      const command = new CompareWithSelectedCommand(
+        manager,
+        selection,
+        () => 'newFirst',
+      )
       await command.execute(vscode.Uri.file('/workspace/new.adoc'))
       assert.equal(opened.length, 0)
     } finally {

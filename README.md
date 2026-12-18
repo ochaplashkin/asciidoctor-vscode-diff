@@ -62,10 +62,17 @@ Marketplace page:
 
 ## Comparing two documents
 
-1. In the Explorer, right-click the **old** file and choose
+1. In the Explorer, right-click the **new** file and choose
    **AsciiDoc → Select for Comparison**.
-2. Right-click the **new** file and choose **AsciiDoc → Compare**.
+2. Right-click the **old** file and choose **AsciiDoc → Compare**.
 3. Use **Swap** in the comparison header to reverse the sides.
+
+By default the file selected first becomes the NEW (right) side and the file you run
+**Compare** on becomes the OLD (left) side. Set `asciidoc.diff.selectionOrder` to
+`oldFirst` to reverse this (first selected OLD, Compare target NEW). A pair kept with
+`asciidoc.diff.preserveSelection` set to `both` reopens with its sides unchanged; a
+single file kept with `first` or `second` acts as the first selected file in the next
+comparison, so this setting applies to it.
 
 You can also open an AsciiDoc file and run **AsciiDoc: Compare AsciiDoc Files** from the
 Command Palette, then pick the second file. The selected file is marked with a blue
@@ -146,6 +153,7 @@ edits, an image change, a removed long section and formatting/link/anchor differ
 | `asciidoc.diff.codeBlocks` | `line` | Compare code blocks line by line or as a whole block. |
 | `asciidoc.diff.collapseLines` | `5` | Threshold for collapsing a deleted block. |
 | `asciidoc.diff.preserveSelection` | `none` | Which compared files stay selected after the panel closes: `none`, `both`, `first` (old/left) or `second` (new/right). |
+| `asciidoc.diff.selectionOrder` | `newFirst` | Side taken by the first selected file in the next **Compare**: `newFirst` (NEW/right, with the Compare target OLD/left) or `oldFirst` (OLD/left, with the Compare target NEW/right). |
 | `asciidoc.diff.showStats` | `true` | Show the color legend. The change navigator is always available, and the detailed `+added −removed ~changed` numbers are in its tooltip. |
 | `asciidoc.preview.pathPairIcons.enabled` | `false` | Show a small comparison icon next to path pairs in the preview. The pair text stays plain text. |
 | `asciidoc.preview.pathPairIcons.separators` | `[":", "=>"]` | Separators recognized between the two paths when the path-pair icons are enabled. |

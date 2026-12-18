@@ -22,10 +22,11 @@ export interface CompareSelectionPair {
  * Remembers the files picked for the next comparison.
  *
  * A selection can hold one file or a pair. "Select for Comparison" creates the
- * single-file form: that file is the old/left side of the next "Compare". A
- * comparison can leave its pair selected (see `asciidoc.diff.preserveSelection`),
- * in which case both files keep their `⇄` badge and invoking "Compare" on either
- * of them reopens the same pair.
+ * single-file form: that file starts the next "Compare", and its side there is
+ * chosen by `asciidoc.diff.selectionOrder` (new/right by default, old/left when
+ * set to `oldFirst`). A comparison can leave its pair selected (see
+ * `asciidoc.diff.preserveSelection`), in which case both files keep their `⇄`
+ * badge and invoking "Compare" on either of them reopens the same pair.
  *
  * The selection can be changed at any time (selecting another file replaces the
  * previous selection) and is cleared by "Clear Comparison Selection".
@@ -81,9 +82,9 @@ export class CompareSelection
   }
 
   /**
-   * The file the next comparison uses as its old/left side. When only the
-   * second file of a comparison was kept, it is that file: a single selection is
-   * always consumed as the old side.
+   * The file the next comparison starts from. For a single selection it is the
+   * first selected file, whose side is chosen by
+   * `asciidoc.diff.selectionOrder`; for a saved pair it is the old/left side.
    */
   public get selected(): vscode.Uri | undefined {
     return this._left ?? this._right

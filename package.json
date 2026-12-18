@@ -1077,6 +1077,20 @@
             "markdownDescription": "%asciidoc.diff.preserveSelection.desc%",
             "scope": "window"
           },
+          "asciidoc.diff.selectionOrder": {
+            "type": "string",
+            "default": "newFirst",
+            "enum": [
+              "newFirst",
+              "oldFirst"
+            ],
+            "enumDescriptions": [
+              "%asciidoc.diff.selectionOrder.newFirst%",
+              "%asciidoc.diff.selectionOrder.oldFirst%"
+            ],
+            "markdownDescription": "%asciidoc.diff.selectionOrder.desc%",
+            "scope": "window"
+          },
           "asciidoc.diff.showStats": {
             "type": "boolean",
             "default": true,
