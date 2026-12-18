@@ -5,6 +5,8 @@
 
 ## Unreleased
 
+## 1.5.0 (2026-12-18)
+
 ### Improvements
 
 * Keep the **View Source Code** action visible while scrolling the preview and align it to the left edge by default; the new `asciidoc.preview.sourceButtonPosition` setting (`left`/`right`) controls the edge

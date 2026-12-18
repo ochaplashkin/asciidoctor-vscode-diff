@@ -2,7 +2,7 @@
   "name": "asciidoc-vscode-diff",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "publisher": "adoc-diff",
   "author": "Oleg Chaplashkin <olegchaplashkin@gmail.com>",
   "contributors": [
