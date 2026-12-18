@@ -251,8 +251,12 @@ export async function activate(context: vscode.ExtensionContext) {
   commandManager.register(
     new commands.ShowLockedPreviewToSideCommand(previewManager),
   )
-  commandManager.register(new commands.ShowSourceCommand(previewManager))
-  commandManager.register(new commands.ViewSourceCommand(previewManager))
+  commandManager.register(
+    new commands.ShowSourceCommand(previewManager, previewOnOpen),
+  )
+  commandManager.register(
+    new commands.ViewSourceCommand(previewManager, previewOnOpen),
+  )
   commandManager.register(
     new commands.EnableOpenInPreviewCommand(previewOnOpen),
   )
@@ -314,7 +318,9 @@ export async function activate(context: vscode.ExtensionContext) {
   commandManager.register(
     new commands.ShowCheatSheetCommand(previewManager, context.extensionUri),
   )
-  commandManager.register(new commands.OpenDocumentLinkCommand(asciidocLoader))
+  commandManager.register(
+    new commands.OpenDocumentLinkCommand(asciidocLoader, previewOnOpen),
+  )
   commandManager.register(
     new commands.ExportAsPDF(asciidocEngine, context, previewManager),
   )

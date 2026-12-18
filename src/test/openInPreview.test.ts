@@ -86,6 +86,16 @@ async function setOpenInPreview(value: boolean) {
   )
 }
 
+async function setOpenSourceOnFileDoubleClick(value: boolean) {
+  await vscode.workspace
+    .getConfiguration('asciidoc')
+    .update(
+      'preview.openSourceOnFileDoubleClick',
+      value ? true : undefined,
+      vscode.ConfigurationTarget.Workspace,
+    )
+}
+
 describe('Preview-first mode', () => {
   let resourceA: vscode.Uri
   let resourceB: vscode.Uri
@@ -93,6 +103,7 @@ describe('Preview-first mode', () => {
   let nameB: string
 
   before(async () => {
+    await setOpenSourceOnFileDoubleClick(false)
     const stamp = Date.now()
     nameA = `open-in-preview-a-${stamp}.adoc`
     nameB = `open-in-preview-b-${stamp}.adoc`
@@ -102,6 +113,7 @@ describe('Preview-first mode', () => {
 
   after(async () => {
     await setOpenInPreview(false)
+    await setOpenSourceOnFileDoubleClick(false)
     await closeTabs([
       ...findPreviewTabs(nameA),
       ...findPreviewTabs(nameB),
@@ -129,6 +141,15 @@ describe('Preview-first mode', () => {
     )
   })
 
+  test('keeps double-click source opening disabled by default', () => {
+    assert.equal(
+      vscode.workspace
+        .getConfiguration('asciidoc')
+        .get<boolean>('preview.openSourceOnFileDoubleClick'),
+      false,
+    )
+  })
+
   test('opens an AsciiDoc file in the preview and closes its source tab', async () => {
     await setOpenInPreview(true)
     try {
@@ -146,6 +167,74 @@ describe('Preview-first mode', () => {
     } finally {
       await setOpenInPreview(false)
       await closeTabs([findPreviewTab(nameA), findTextTab(resourceA)])
+    }
+  })
+
+  test('reveals the existing preview instead of opening its source again', async () => {
+    await setOpenSourceOnFileDoubleClick(false)
+    await setOpenInPreview(true)
+    try {
+      await vscode.commands.executeCommand('vscode.open', resourceA)
+      const preview = await waitFor(
+        () => findPreviewTab(nameA),
+        `the preview tab was not opened: ${describeTabs()}`,
+      )
+      await waitFor(
+        () => (findTextTab(resourceA) === undefined ? true : undefined),
+        'the source tab was not closed',
+      )
+
+      // Opening the file again (as clicking it in the Explorer does) used to
+      // open a new source tab while the preview stayed in the background.
+      await vscode.commands.executeCommand('vscode.open', resourceA)
+      await tick(250)
+      await waitFor(() => {
+        const active = vscode.window.tabGroups.activeTabGroup.activeTab
+        return findTextTab(resourceA) === undefined &&
+          active?.input instanceof vscode.TabInputWebview &&
+          active.label.includes(nameA)
+          ? true
+          : undefined
+      }, `the existing preview was not revealed: ${describeTabs()}`)
+      assert.equal(findPreviewTabs(nameA).length, 1)
+      assert.equal(findPreviewTab(nameA), preview)
+    } finally {
+      await setOpenInPreview(false)
+      await closeTabs([findPreviewTab(nameA), findTextTab(resourceA)])
+    }
+  })
+
+  test('keeps the source tab beside the preview when openSourceOnFileDoubleClick is enabled', async () => {
+    await setOpenSourceOnFileDoubleClick(true)
+    await setOpenInPreview(true)
+    try {
+      await vscode.commands.executeCommand('vscode.open', resourceA)
+      await waitFor(
+        () => findPreviewTab(nameA),
+        `the preview tab was not opened: ${describeTabs()}`,
+      )
+      await waitFor(
+        () => (findTextTab(resourceA) === undefined ? true : undefined),
+        'the source tab was not closed',
+      )
+
+      await vscode.commands.executeCommand('vscode.open', resourceA)
+      const source = await waitFor(
+        () => findTextTab(resourceA),
+        `the source tab was not opened: ${describeTabs()}`,
+      )
+      await tick(250)
+      assert.equal(
+        findTextTab(resourceA),
+        source,
+        'the explicit opt-in must keep the source tab open',
+      )
+      assert.ok(findPreviewTab(nameA), 'the preview tab must stay open')
+      assert.equal(findPreviewTabs(nameA).length, 1)
+    } finally {
+      await setOpenInPreview(false)
+      await setOpenSourceOnFileDoubleClick(false)
+      await closeTabs([findTextTab(resourceA), findPreviewTab(nameA)])
     }
   })
 
@@ -332,6 +421,12 @@ describe('Preview-first mode', () => {
       assert.ok(
         source.group.viewColumn < preview.group.viewColumn,
         `the source must open to the left of the preview (source ${source.group.viewColumn}, preview ${preview.group.viewColumn})`,
+      )
+      // The explicit action is not subject to the default redirect.
+      await tick(250)
+      assert.ok(
+        findTextTab(resourceA),
+        'View Source Code must keep the source editor open',
       )
     } finally {
       await setOpenInPreview(false)

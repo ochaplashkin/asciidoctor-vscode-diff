@@ -9,6 +9,13 @@ import { AsciidocPreviewManager } from './previewManager.js'
 export const OPEN_IN_PREVIEW_SETTING = 'preview.openInPreview'
 
 /**
+ * `asciidoc.preview.openSourceOnFileDoubleClick`: keep the source editor tab open when an
+ * AsciiDoc file that already has a preview is opened again.
+ */
+export const OPEN_SOURCE_ON_FILE_DOUBLE_CLICK_SETTING =
+  'preview.openSourceOnFileDoubleClick'
+
+/**
  * Context key mirroring {@link OPEN_IN_PREVIEW_SETTING}. Menu and `when`
  * clauses use it to show the applicable part of the toggle (open in preview vs
  * open in source) and to switch the preview title-bar action.
@@ -33,6 +40,14 @@ export const OPEN_IN_PREVIEW_CONTEXT_KEY = 'asciidoc.preview.openInPreview'
  */
 export class PreviewOnOpenManager extends Disposable {
   private readonly logger: Logger
+  // Commands that open a source editor on purpose (the in-page "View Source
+  // Code" action, "Show Source" and "open links in editor") register an
+  // allowance before opening it. A tab change event carries no information
+  // about intent, and the preview may already exist for that document.
+  // Allowances are short lived so a command that reveals an existing tab
+  // instead of opening a new one cannot affect a later, ordinary file open.
+  private static readonly SOURCE_EDITOR_ALLOWANCE_MS = 2000
+  private readonly sourceEditorAllowances = new Map<string, number>()
 
   public constructor(
     private readonly previewManager: AsciidocPreviewManager,
@@ -92,6 +107,25 @@ export class PreviewOnOpenManager extends Disposable {
   }
 
   /**
+   * Allows the next source tab opened for `resource` to stay open, even when
+   * it already has a preview and `asciidoc.preview.openSourceOnFileDoubleClick` is off.
+   * Meant for commands whose user-facing action is explicitly to open the
+   * source; the allowance expires if no new tab is opened.
+   */
+  public allowSourceEditorFor(resource: vscode.Uri): void {
+    const now = Date.now()
+    for (const [key, expiresAt] of this.sourceEditorAllowances) {
+      if (expiresAt <= now) {
+        this.sourceEditorAllowances.delete(key)
+      }
+    }
+    this.sourceEditorAllowances.set(
+      resource.toString(),
+      now + PreviewOnOpenManager.SOURCE_EDITOR_ALLOWANCE_MS,
+    )
+  }
+
+  /**
    * Swaps the active AsciiDoc source editor for a preview.
    *
    * Called once at activation, to cover the file whose opening activated the
@@ -137,9 +171,12 @@ export class PreviewOnOpenManager extends Disposable {
       return
     }
     const resource = tab.input.uri
-    // A source editor opened from the preview on purpose (the "View Source
-    // Code" action) must stay open: the preview already exists for it.
+    // Consume the allowance for the source command that triggered this open,
+    // even when no preview exists yet, so it cannot leak into a later file
+    // open after the source has been replaced by a preview.
+    const allowedByCommand = this.takeSourceEditorAllowance(resource)
     if (this.previewManager.hasPreviewFor(resource)) {
+      this.handleOpenedSourceTab(tab, resource, allowedByCommand)
       return
     }
     // The tab opened event can fire before the document is registered in
@@ -157,6 +194,7 @@ export class PreviewOnOpenManager extends Disposable {
       return
     }
     if (this.previewManager.hasPreviewFor(resource)) {
+      this.handleOpenedSourceTab(tab, resource, allowedByCommand)
       return
     }
     // The user may have closed the source tab in the meantime.
@@ -164,6 +202,45 @@ export class PreviewOnOpenManager extends Disposable {
       return
     }
     this.showPreviewForTab(tab, resource)
+  }
+
+  /**
+   * A file was opened while its preview is already visible.
+   *
+   * Normally the preview is the one tab of that file, so reveal it and close
+   * the source tab VS Code opened on the way (clicking the file in the
+   * Explorer, a link, etc.). Keeping the source tab is opt-in through
+   * `asciidoc.preview.openSourceOnFileDoubleClick`, or explicit through a command that
+   * deliberately opens the source.
+   */
+  private handleOpenedSourceTab(
+    tab: vscode.Tab,
+    resource: vscode.Uri,
+    allowedByCommand: boolean,
+  ): void {
+    if (allowedByCommand || this.openSourceOnFileDoubleClickEnabled) {
+      return
+    }
+    this.previewManager.revealPreviewFor(resource)
+    this.closeSourceTab(tab, resource)
+  }
+
+  private get openSourceOnFileDoubleClickEnabled(): boolean {
+    return (
+      vscode.workspace
+        .getConfiguration('asciidoc')
+        .get<boolean>(OPEN_SOURCE_ON_FILE_DOUBLE_CLICK_SETTING, false) === true
+    )
+  }
+
+  private takeSourceEditorAllowance(resource: vscode.Uri): boolean {
+    const key = resource.toString()
+    const expiresAt = this.sourceEditorAllowances.get(key)
+    if (expiresAt === undefined) {
+      return false
+    }
+    this.sourceEditorAllowances.delete(key)
+    return expiresAt > Date.now()
   }
 
   private showPreviewForTab(tab: vscode.Tab, resource: vscode.Uri): void {
@@ -188,6 +265,10 @@ export class PreviewOnOpenManager extends Disposable {
     // another group when the source panel is open), so the source tab can go
     // away. `close` is asynchronous and may be refused (e.g. a dirty editor),
     // in which case the preview and the editor are simply both open.
+    this.closeSourceTab(tab, resource)
+  }
+
+  private closeSourceTab(tab: vscode.Tab, resource: vscode.Uri): void {
     vscode.window.tabGroups.close(tab).then(
       (closed) => {
         if (!closed) {
@@ -198,7 +279,7 @@ export class PreviewOnOpenManager extends Disposable {
       },
       (error) => {
         this.logger.error(
-          `Unable to open the preview instead of the source: ${error}`,
+          `Unable to close the source tab of ${resource.toString()}: ${error}`,
         )
       },
     )

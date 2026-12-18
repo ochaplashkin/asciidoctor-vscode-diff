@@ -1,5 +1,6 @@
 import * as vscode from 'vscode'
 import { Command } from '../core/commandManager.js'
+import { PreviewOnOpenManager } from '../features/preview/openInPreview.js'
 import { AsciidocPreviewManager } from '../features/preview/previewManager.js'
 
 /**
@@ -24,7 +25,10 @@ export class ViewSourceCommand implements Command {
   // the sources stay tabs of one panel, mirroring the rendered tabs.
   private sourceColumn: vscode.ViewColumn | undefined
 
-  public constructor(private readonly previewManager: AsciidocPreviewManager) {}
+  public constructor(
+    private readonly previewManager: AsciidocPreviewManager,
+    private readonly previewOnOpen: PreviewOnOpenManager,
+  ) {}
 
   public async execute(resource?: vscode.Uri) {
     const target = resource ?? this.previewManager.activePreviewResource
@@ -72,6 +76,7 @@ export class ViewSourceCommand implements Command {
     }
 
     if (this.canReuseSourceColumn(previewColumn)) {
+      this.previewOnOpen.allowSourceEditorFor(target)
       await vscode.window.showTextDocument(document, this.sourceColumn)
       return
     }
@@ -93,6 +98,7 @@ export class ViewSourceCommand implements Command {
     if (targetColumn !== undefined) {
       this.sourceColumn = targetColumn
     }
+    this.previewOnOpen.allowSourceEditorFor(target)
     await vscode.window.showTextDocument(document, {
       viewColumn: targetColumn ?? vscode.ViewColumn.Beside,
       preserveFocus: false,

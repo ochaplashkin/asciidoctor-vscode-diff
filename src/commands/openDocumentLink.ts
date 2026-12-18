@@ -4,6 +4,7 @@ import { Command } from '../core/commandManager.js'
 import { isAsciidocFile } from '../core/file.js'
 import { AsciidocLoader } from '../features/asciidoctor/asciidocLoader.js'
 import { getReferenceLinesFromDocument } from '../features/completion/crossReferences.js'
+import { PreviewOnOpenManager } from '../features/preview/openInPreview.js'
 import { TableOfContentsProvider } from '../features/tableOfContentsProvider.js'
 
 export interface OpenDocumentLinkArgs {
@@ -15,7 +16,10 @@ export class OpenDocumentLinkCommand implements Command {
   private static readonly id = '_asciidoc.openDocumentLink'
   public readonly id = OpenDocumentLinkCommand.id
 
-  public constructor(private readonly asciidocLoader: AsciidocLoader) {}
+  public constructor(
+    private readonly asciidocLoader: AsciidocLoader,
+    private readonly previewOnOpen: PreviewOnOpenManager,
+  ) {}
 
   public static createCommandUri(path: string, fragment: string): vscode.Uri {
     return vscode.Uri.parse(
@@ -44,10 +48,11 @@ export class OpenDocumentLinkCommand implements Command {
     ) {
       return this.tryRevealLine(vscode.window.activeTextEditor, args.fragment)
     } else {
-      return vscode.workspace
-        .openTextDocument(resource)
-        .then(vscode.window.showTextDocument)
-        .then((editor) => this.tryRevealLine(editor, args.fragment))
+      const document = await vscode.workspace.openTextDocument(resource)
+      // Links configured to open in the editor ask for the source on purpose.
+      this.previewOnOpen.allowSourceEditorFor(resource)
+      const editor = await vscode.window.showTextDocument(document)
+      return this.tryRevealLine(editor, args.fragment)
     }
   }
 

@@ -32,6 +32,9 @@ result rather than in the source text.
 - An optional preview-first mode: set `asciidoc.preview.openInPreview` to open `.adoc`
   files as rendered pages, each in its own tab of the same editor group, with a
   **View Source Code** action at the top of the preview that opens the source to its left.
+  Opening a file that already has a preview reveals that preview instead of opening the
+  source again; set `asciidoc.preview.openSourceOnFileDoubleClick` to keep a source tab
+  open beside the preview instead (disabled by default).
   Toggle it from the Explorer context menu (**AsciiDoc**), where the checked
   **Display Mode** entry shows the current mode and the action below switches it, or
   from the Settings UI.
@@ -146,7 +149,11 @@ edits, an image change, a removed long section and formatting/link/anchor differ
 | `asciidoc.preview.pathPairIcons.separators` | `[":", "=>"]` | Separators recognized between the two paths when the path-pair icons are enabled. |
 
 Preview-first mode is controlled by `asciidoc.preview.openInPreview` (default `false`);
-it is not a diff setting.
+it is not a diff setting. In that mode, opening an AsciiDoc file that already has a
+preview reveals the preview instead of opening its source; set
+`asciidoc.preview.openSourceOnFileDoubleClick` to `true` to keep the source tab open
+beside the preview (default `false`). The preview's **View Source Code** action always
+opens the source on purpose.
 
 ## What comes from upstream
 
