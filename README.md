@@ -69,8 +69,10 @@ Marketplace page:
 
 You can also open an AsciiDoc file and run **AsciiDoc: Compare AsciiDoc Files** from the
 Command Palette, then pick the second file. The selected file is marked with a blue
-`⇄` badge in the Explorer and mirrored in a highlighted status bar entry. To clear a
-selection, click the status bar entry or choose **AsciiDoc → Clear Comparison Selection**.
+`⇄` badge in the Explorer and mirrored in a highlighted status bar entry. Starting a
+comparison marks the second file too, so both compared files carry the badge while the
+panel is open. To clear a selection, click the status bar entry or choose
+**AsciiDoc → Clear Comparison Selection**.
 
 By default the selection is cleared when the comparison panel closes. Set
 `asciidoc.diff.preserveSelection` to `both` to keep both compared files selected: both

@@ -7,6 +7,7 @@
 
 ### Bug fixes
 
+* Show the blue `⇄` selection badge on both files once **Compare** opens a comparison, instead of only on the first file selected with **Select for Comparison**
 * Reveal the existing preview tab when an AsciiDoc file that already has a preview is opened again from the Explorer, instead of opening a new source tab. Keeping a source tab beside the preview is now opt-in through the new `asciidoc.preview.openSourceOnFileDoubleClick` setting (disabled by default); the **View Source Code** action and the **Show Source** command still open the source on purpose
 
 ## 1.4.1 (2026-12-13)

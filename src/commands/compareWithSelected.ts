@@ -16,7 +16,9 @@ function sameUri(left: vscode.Uri, right: vscode.Uri): boolean {
  * either file reopens that pair instead of starting a new comparison. Selecting
  * any other file compares it with the old side and replaces the pair.
  *
- * The selection is not cleared here: once the comparison panel closes,
+ * Starting a comparison turns the selection into the compared pair, so both
+ * files carry the Explorer badge while the panel is open. The selection is not
+ * cleared here: once the comparison panel closes,
  * `asciidoc.diff.preserveSelection` decides which side(s) stay selected.
  */
 export class CompareWithSelectedCommand implements Command {
@@ -49,6 +51,9 @@ export class CompareWithSelectedCommand implements Command {
       vscode.window.showInformationMessage(t('diff.selection.sameFile')).then()
       return
     }
+    // Mark both sides of the comparison as soon as it starts; the close event
+    // later applies `asciidoc.diff.preserveSelection`.
+    this.selection.selectPair(selected, target)
     await this.manager.open(selected, target)
   }
 }

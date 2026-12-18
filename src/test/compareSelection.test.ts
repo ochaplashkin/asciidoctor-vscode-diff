@@ -164,9 +164,13 @@ describe('CompareWithSelectedCommand', () => {
       assert.equal(opened.length, 1)
       assert.equal(opened[0][0].toString(), selected.toString())
       assert.equal(opened[0][1].toString(), target.toString())
-      // The selection stays until the comparison panel closes; the close event
+      // Both compared files are marked while the panel is open; the close event
       // then applies `asciidoc.diff.preserveSelection`.
       assert.equal(selection.selected?.toString(), selected.toString())
+      assert.equal(selection.left?.toString(), selected.toString())
+      assert.equal(selection.right?.toString(), target.toString())
+      assert.equal(selection.provideFileDecoration(selected)?.badge, '⇄')
+      assert.equal(selection.provideFileDecoration(target)?.badge, '⇄')
     } finally {
       selection.dispose()
     }
@@ -208,6 +212,10 @@ describe('CompareWithSelectedCommand', () => {
       assert.equal(opened.length, 1)
       assert.equal(opened[0][0].toString(), left.toString())
       assert.equal(opened[0][1].toString(), third.toString())
+      assert.equal(selection.left?.toString(), left.toString())
+      assert.equal(selection.right?.toString(), third.toString())
+      assert.equal(selection.provideFileDecoration(right), undefined)
+      assert.equal(selection.provideFileDecoration(third)?.badge, '⇄')
     } finally {
       selection.dispose()
     }
